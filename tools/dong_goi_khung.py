@@ -1,5 +1,5 @@
 """Chép các file dùng chung và dữ liệu mẫu vào khung/, rồi nén khung/ thành một file zip để gửi nhóm. Sửa luật, tham số hay định dạng bảng thì sửa ở bản gốc rồi chạy lại file này.
-Chạy: python tao_mau.py && python tools/dong_goi_khung.py [file zip]"""
+Chạy: python tao_mau.py && python tools/dong_goi_khung.py && python tools/tao_ca_kho.py && python tools/dong_goi_khung.py <file zip>"""
 import shutil, sys, zipfile
 from pathlib import Path
 R = Path(__file__).resolve().parents[1]; K = R / 'khung'

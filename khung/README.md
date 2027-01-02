@@ -20,6 +20,7 @@ python chay.py m5                      # thay m5 bằng phần của bạn. Lúc
 | `app.py` | App Streamlit, đọc bảng trong `mau/`, sau đổi sang `bang/` | Người làm app |
 | `dung_chung/`, `config.yaml`, `ky_mau.yaml`, `chay.py` | Hàm, tham số, định dạng bảng, lệnh kiểm tra dùng chung | Chỉ nhóm trưởng |
 | `mau/` | Dữ liệu giả, có sẵn đầu vào và đáp án của mọi phần | Không ai |
+| `ca_kho/` | Đáp án của các tình huống lạ: thiếu dữ liệu giữa chừng, hai trạm bằng nhau, phiếu cũ còn mở. `chay.py` tự chạy thêm, không cần làm gì | Không ai |
 | `mau_goc/` | Dữ liệu gốc giả, để thử M1 | Không ai |
 | `ra/`, `bang/` | Kết quả tự sinh, không đưa lên GitHub | Tự sinh |
 

@@ -12,6 +12,7 @@ import numpy as np, pandas as pd, yaml
 ROOT = Path(__file__).resolve().parent; sys.path.insert(0, str(ROOT))
 from dung_chung import load_config
 from dung_chung.common import Wide, scenarios, read_checks, carry
+from dung_chung import ca_kho
 from dung_chung.contract import SCHEMA, check, check_links, read_table
 
 # module: (bảng nhận vào, bảng trả ra)
@@ -79,7 +80,17 @@ def tung_phan(m, code):
         (loi.append('khác đáp án  ' + s) if (s := so(n, x, full[n])) else print('khớp đáp án   ', n)); full[n] = x
     if m == 'm3' and not loi: loi += khong_nhin_truoc(f, vao, ra, cfg)
     elif not loi: loi += check_links(full, cfg)
+    if not loi and m in ca_kho.CA: loi += ca_kho_dat(m, f, vao, cfg)
     print('\n'.join('LỖI  ' + x for x in loi) or f'ĐẠT  {m} sẵn sàng để nộp. Bảng đã ghi ở ra/{m}/'); return bool(loi)
+
+def ca_kho_dat(m, f, vao, cfg):
+    """Chạy thêm trên các tình huống lạ trong dung_chung/ca_kho.py."""
+    ra = f(ca_kho.sua(m, vao, cfg), cfg); R = [s for n in BAN_GIAO[m][1] if (g := ROOT / 'ca_kho' / f'{m}_{n}.csv.gz').exists() and (s := so(n, ra[n], pd.read_csv(g, dtype={'gap_hours': str})))]
+    return [f'ca khó ({ca_kho.CA[m]}):  {s}' for s in R] or print('khớp đáp án    ca khó:', ca_kho.CA[m]) or []
+
+def diem_du_bao(p, b, cap, cfg):
+    """Dự báo tốt hơn bao nhiêu so với luôn đoán bằng tỷ lệ kín trung bình. 1 là đúng hoàn toàn, 0 là không hơn đoán mò, âm là tệ hơn."""
+    c = [i for i in p if i in b]; y = b[c].reindex(p.index + pd.Timedelta(minutes=cfg['travel_min'])).to_numpy(); q = p[c].to_numpy(); k = ~np.isnan(y) & ~np.isnan(q); y = (y >= cap[c].to_numpy() - 1e-9)[k].astype(float); return 1 - ((q[k] - y) ** 2).mean() / max(y.var(), 1e-9)
 
 def khong_nhin_truoc(f, vao, ra, cfg):
     """Xóa dữ liệu sau một mốc rồi chạy lại: dự báo trước mốc đó phải giữ nguyên. Kiểm thêm đủ trạm, đủ mốc 5 phút, và 30 phút cuối tháng học không dùng đáp án của tháng dự báo."""
@@ -88,6 +99,8 @@ def khong_nhin_truoc(f, vao, ra, cfg):
     for x in cfg['ky']['du_bao']:
         y = b.cut('busy', x); have = sorted(need & set(p)); k = y[have].notna() & p.reindex(y.index)[have].isna()
         if k.to_numpy().any(): R.append(f'forecast: tháng {x} thiếu {int(k.to_numpy().sum())} mốc 5 phút có dữ liệu mà không có dự báo')
+    s = diem_du_bao(p, b['busy'], st.set_index('station_id').capacity, cfg); print(f'điểm dự báo {s:.2f} (0 là đoán mò, 1 là đúng hết, cần từ 0,5 trên dữ liệu mẫu)')
+    if s < .5: R.append(f'forecast: điểm dự báo {s:.2f}, quá thấp. Kiểm lại nhãn học, có bị lệch 30 phút hoặc đảo nghĩa kín và trống không')
     w = Wide(**{n: b[n][b[n].index <= mid].reindex(b[n].index) for n in b.k}); q = f(vao | dict(panel_5min=w), cfg | dict(ky=cfg['ky'] | dict(du_bao=[m])))['forecast'].cut('p_full', m); a = ra['forecast'].cut('p_full', m); a, q = (x[x.index <= mid] for x in (a, q))
     if not np.allclose(a, q.reindex(index=a.index, columns=a.columns), atol=1e-4, equal_nan=True): R.append('forecast: xóa dữ liệu tương lai làm đổi dự báo, tức là có biến nhìn trước')
     else: print('đạt  dự báo không nhìn trước tương lai')
