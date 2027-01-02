@@ -1,7 +1,8 @@
 """Đánh giá từng luồng, mỗi luồng KPI riêng. Hàm nào trả về bảng thì run_all.py ghi ra ket_qua/."""
 import numpy as np, pandas as pd
 from scipy.optimize import linprog
-from .data import month, hourly, TIME, MONTHS
+from . import data
+from .data import month, hourly
 from .diagnose import eligible, any_day
 from .forecast import fit_predict
 from .optimize import allocate, by_rank, over, cap_add
@@ -36,7 +37,7 @@ def advice_moments(d, m, S, P, run, cfg):
     """Mỗi dòng: một trạm nguồn đang kín ở một mốc 15 phút, có trạm nhận và có dữ liệu lúc khách đến. Đây là trạm-thời điểm, không phải khách."""
     s = month(m, 1); B = d.busy[s]; pr = d.price[s]; L = cfg['travel_min'] // 5; h0 = np.zeros(len(d.cap)); R = []; cnt = dict(full=0, available=0, unknown=0, unavailable=0, no_truth=0)
     for i in S:
-        for u in np.flatnonzero((TIME[s].minute % 15 == 0) & (B[:, i] >= d.cap[i] - 1e-9)):
+        for u in np.flatnonzero((data.TIME[s].minute % 15 == 0) & (B[:, i] >= d.cap[i] - 1e-9)):
             j, status, km = recommend_station(i, B[u], pr[u], h0, d.cap, d.nb[i], cfg, d.unloaded[i]); cnt['full'] += 1; cnt[status] += 1
             if j < 0: continue
             if u + L >= len(B) or np.isnan(B[u + L, i]): cnt['no_truth'] += 1; continue
@@ -58,7 +59,7 @@ def policies_quality(A, cfg):
 
 def risk_when_free(d, m, S, P, cfg):
     """Lúc trạm còn chỗ: cảnh báo nguy cơ đúng bao nhiêu, bỏ sót bao nhiêu?"""
-    s = month(m, 1); L = cfg['travel_min'] // 5; q = TIME[s].minute % 15 == 0; n = t = w = h = 0
+    s = month(m, 1); L = cfg['travel_min'] // 5; q = data.TIME[s].minute % 15 == 0; n = t = w = h = 0
     for i in S:
         z = d.busy[s, i]; y = np.r_[z[L:], np.full(L, np.nan)]; e = q & (z < d.cap[i]) & ~np.isnan(y); f = y[e] >= d.cap[i]; a = P[i][e] >= cfg['p_warn']; n += e.sum(); t += f.sum(); w += a.sum(); h += (f & a).sum()
     return dict(free_times=int(n), will_be_full=int(t), warned=int(w), warned_right=int(h))
@@ -67,45 +68,47 @@ def risk_when_free(d, m, S, P, cfg):
 def rounds(d, lab, typ, cfg, Ks=(5, 10, 20)):
     """Chọn bằng tháng trước, đo tháng sau. P2, chưa điều phối."""
     R, X = [], []
-    for l, m in zip(MONTHS, MONTHS[1:]):
+    for l, m in zip(data.MONTHS, data.MONTHS[1:]):
         T = lab[l]; S = pos(d, T, eligible(T, cfg, typ)); H, N = load_of(d, l, S), load_of(d, m, S); t0 = total(N, d.cap, cfg)
         for K in Ks:
             for nm, x in (('ban_nhat', by_rank({i: T.busy_rate[i] for i in S}, d.cap, K, cfg)), ('hay_ban_nhat', by_rank({i: T.busy_hours[i] for i in S}, d.cap, K, cfg)), ('toi_uu', allocate(H, d.cap, K, cfg))):
-                c = t0 - total(N, d.cap, cfg, x); R.append(dict(plan_month=l, eval_month=m, type=typ, candidates=len(S), k=K, method=nm, piles_added=sum(x.values()), stations=sum(v > 0 for v in x.values()), over80_before=round(t0, 2), cut=round(c, 2), cut_pct=round(100 * c / t0, 2)))
+                c = t0 - total(N, d.cap, cfg, x); R.append(dict(plan_month=l, eval_month=m, type=typ, candidates=len(S), k=K, method=nm, piles_added=sum(x.values()), stations=sum(v > 0 for v in x.values()), over80_before=round(t0, 2), cut=round(c, 2), cut_pct=round(100 * c / t0, 2) if t0 else 0.))
                 X += [dict(plan_month=l, type=typ, k=K, method=nm, station_id=int(d.ids[i]), capacity=int(d.cap[i]), busy_days=int(T.busy_days[i]), x_add=v, plan_cut=round(over(H[i], d.cap[i]) - over(H[i], d.cap[i] + v), 1), eval_cut=round(over(N[i], d.cap[i]) - over(N[i], d.cap[i] + v), 1)) for i, v in x.items() if v]
     return R, X
 
-def run_scenarios(d, T, l, m, typ, Pl, Pm, cfg, K, r1=True):
-    """P0-P3 cho 19 kịch bản. Kế hoạch lập trên tháng l (sau điều phối), đánh giá trên tháng m, xét lại gợi ý với sức chứa mới."""
+def run_scenarios(d, T, l, m, typ, Pl, Pm, cfg, Ks, r1=True):
+    """P0-P3 cho 19 kịch bản, mỗi số trụ trong Ks. Mức giảm ở trạm nguồn (cut) và mức giảm ròng (net, đã trừ quá tải mới ở trạm nhận) cùng chia cho P0. Kế hoạch lập trên tháng l (sau điều phối), đánh giá trên tháng m, xét lại gợi ý với sức chứa mới."""
     base = eligible(T, cfg, typ); S = pos(d, T, base); cap = d.cap; H0m = load_of(d, m, S); t0 = total(H0m, cap, cfg); others = [j for j in range(len(cap)) if d.typ[j] == typ and j not in S]
     hm = lambda V: hourly(V, cfg['valid_marks']); rec = lambda h: sum(over(h[:, j], cap[j], cfg['high_busy']) for j in others); g0 = None
     SC = scenarios(cfg); L = [(r.scenario_id, r.policy, r.accept_rate, r.stay_level, getattr(r, f'stay_h_{typ}')) for r in SC.itertuples()]
     if r1: L += [(f'R1-{a:.0%}-{s}', 'R1', a, s, h) for a in cfg['accept_rates'] for s, h in zip(('ngan', 'vua', 'dai'), cfg['stay_h'][typ])]
     sl, al, res, la = [], [], [], []
-    h0 = hm(d.busy[month(m, 1)]); g0 = rec(h0); x2 = None
+    h0 = hm(d.busy[month(m, 1)]); g0 = rec(h0); X2 = {}
     for sid, pol, a, lev, stay in L:
         V, sp = simulate(d, l, S, pol, a, stay, cfg, Pl); hl = hm(V)
         with np.errstate(invalid='ignore'): bd = any_day(hl >= cfg['high_busy'] * cap - 1e-9)
         ok = eligible(T, cfg, typ, bd); E = [i for i in S if ok[i]]
         for i in S: sl.append(dict(month=l, scenario_id=sid, station_id=int(d.ids[i]), type=typ, eligible=bool(ok[i]), busy_days_after=int(bd[i]), reason='đủ điều kiện' if ok[i] else 'sau điều phối còn dưới 8 ngày bận cao'))
-        la.append((sid, hl)); x = allocate({i: hl[:, i] for i in E}, cap, K, cfg); x = {i: v for i, v in x.items() if v}; x2 = x if x2 is None else x2
+        la.append((sid, hl)); V1, s1 = simulate(d, m, S, pol, a, stay, cfg, Pm); h1 = hm(V1); f = lambda h, y: total({i: h[:, i] for i in S}, cap, cfg, y); pct = lambda v: round(100 * v / t0, 2) if t0 else 0.
         sc = {'ban_nhat': {i: np.nanmean(hl[:, i]) / cap[i] for i in E}, 'hay_ban_nhat': {i: np.nansum(hl[:, i] >= cfg['high_busy'] * cap[i] - 1e-9) for i in E}}
-        for nm, y in [(k, by_rank(v, cap, K, cfg)) for k, v in sc.items()] + [('toi_uu', x)]:
-            al += [dict(month=l, scenario_id=sid, type=typ, k_total=K, method=nm, station_id=int(d.ids[i]), x_add=int(v)) for i, v in y.items() if v]
-        V1, s1 = simulate(d, m, S, pol, a, stay, cfg, Pm); h1 = hm(V1); V3, s3 = simulate(d, m, S, pol, a, stay, cfg, Pm, add=x); h3 = hm(V3); f = lambda h, y: total({i: h[:, i] for i in S}, cap, cfg, y)
-        res.append(dict(plan_month=l, eval_month=m, type=typ, scenario_id=sid, policy=pol, accept_rate=a, stay_level=lev, k=K, candidates=s1['candidates'], moved=round(s1['moved'], 1), P0=round(t0, 1), P1_cut_pct=round(100 * (1 - f(h1, None) / t0), 2), P2_cut_pct=round(100 * (1 - f(h0, x2) / t0), 2),
-                        P3_cut_pct=round(100 * (1 - f(h3, x) / t0), 2), P3_candidates=s3['candidates'], receiver_new_over80_pct=round(100 * (rec(h1) - g0) / t0, 2), piles_moved_vs_S00=sum(max(0, x.get(i, 0) - x2.get(i, 0)) for i in S)))
+        for K in Ks:
+            x = {i: v for i, v in allocate({i: hl[:, i] for i in E}, cap, K, cfg).items() if v}; x2 = X2.setdefault(K, x)            # kịch bản đầu là S00: không ai đổi trạm
+            for nm, y in [(k, by_rank(v, cap, K, cfg)) for k, v in sc.items()] + [('toi_uu', x)]:
+                al += [dict(month=l, scenario_id=sid, type=typ, k_total=K, method=nm, station_id=int(d.ids[i]), x_add=int(v)) for i, v in y.items() if v]
+            V3, s3 = simulate(d, m, S, pol, a, stay, cfg, Pm, add=x); h3 = hm(V3); c1, c2, c3 = t0 - f(h1, None), t0 - f(h0, x2), t0 - f(h3, x); n1, n3 = rec(h1) - g0, rec(h3) - g0
+            res.append(dict(plan_month=l, eval_month=m, type=typ, scenario_id=sid, policy=pol, accept_rate=a, stay_level=lev, k=K, candidates=s1['candidates'], moved=round(s1['moved'], 1), P0=round(t0, 1), P1_cut_pct=pct(c1), P2_cut_pct=pct(c2), P3_cut_pct=pct(c3),
+                            P1_receiver_new_pct=pct(n1), P3_receiver_new_pct=pct(n3), P1_net_pct=pct(c1 - n1), P2_net_pct=pct(c2), P3_net_pct=pct(c3 - n3), P3_candidates=s3['candidates'], piles_moved_vs_S00=sum(max(0, x.get(i, 0) - x2.get(i, 0)) for i in S)))
     return pd.DataFrame(sl), pd.DataFrame(al), pd.DataFrame(res), la
 
-def stability(al, S_ids, l, typ, n=19):
-    """Đếm từ bảng allocation, không gán tay."""
-    a = al[(al.method == 'toi_uu') & al.scenario_id.str.match(r'^S\d\d$') & (al.x_add > 0)].groupby('station_id').scenario_id.nunique().reindex(S_ids, fill_value=0)
-    return pd.DataFrame(dict(month=l, station_id=a.index, type=typ, times_selected=a.values, n_scenarios=n, group=np.where(a == n, 'uu_tien_khao_sat', np.where(a > 0, 'phu_thuoc_kich_ban', 'chua_uu_tien'))))
+def stability(al, S_ids, l, typ, K, n=19):
+    """Đếm từ bảng allocation tại đúng một số K, không gán tay."""
+    a = al[(al.k_total == K) & (al.method == 'toi_uu') & al.scenario_id.str.match(r'^S\d\d$') & (al.x_add > 0)].groupby('station_id').scenario_id.nunique().reindex(S_ids, fill_value=0)
+    return pd.DataFrame(dict(month=l, station_id=a.index, type=typ, k_total=K, times_selected=a.values, n_scenarios=n, group=np.where(a == n, 'uu_tien_khao_sat', np.where(a > 0, 'phu_thuoc_kich_ban', 'chua_uu_tien'))))
 
 # ---------- Nhiều khách cùng lúc ----------
 def crowd(d, m, S, cfg, ks=(1, 2, 3, 5, 10), n_times=300):
     """k khách cùng hỏi ở MỖI trạm nguồn đang kín. So gần nhất, xếp hạng không trừ suất, xếp hạng có trừ suất, tối ưu. Kiểm bằng dữ liệu 30 phút sau."""
-    s = month(m, 1); B, pr = d.busy[s], d.price[s]; cap = d.cap; L = cfg['travel_min'] // 5; q = TIME[s].minute % 15 == 0; full = (B[:, S] >= cap[S] - 1e-9) & q[:, None]; U = np.flatnonzero(full.any(1)); U = U[U + L < len(B)]; U = U[np.linspace(0, len(U) - 1, min(n_times, len(U))).astype(int)]; R = []
+    s = month(m, 1); B, pr = d.busy[s], d.price[s]; cap = d.cap; L = cfg['travel_min'] // 5; q = data.TIME[s].minute % 15 == 0; full = (B[:, S] >= cap[S] - 1e-9) & q[:, None]; U = np.flatnonzero(full.any(1)); U = U[U + L < len(B)]; U = U[np.linspace(0, len(U) - 1, min(n_times, len(U))).astype(int)]; R = []
     for k in ks:
         st = {n: np.zeros(6) for n in ('gan_nhat', 'xep_hang_khong_tru', 'xep_hang_co_tru', 'toi_uu')}
         for u in U:

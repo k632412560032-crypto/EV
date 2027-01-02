@@ -12,7 +12,7 @@ def scenarios(cfg):
 
 def simulate(d, m, src, policy, accept, stay_h, cfg, p_full=None, add=None, log=None):
     """src: vị trí các trạm nguồn. p_full: {trạm: xác suất kín theo mốc}. add: {trạm: số trụ thêm}, khi đó sức chứa mới được dùng để xét lại việc gợi ý.
-    Lượt ứng viên = số trụ bận tăng ở mốc t (biến đại diện, không phải số khách). Chuyển: trừ ở A, cộng ở B cùng một lượng, trong suốt thời gian chiếm trụ.
+    Lượt ứng viên = số trụ bận tăng ở mốc t (biến đại diện, không phải số khách), mỗi mốc tối đa max_arrivals nếu khác 0. Chuyển: trừ ở A, cộng ở B cùng một lượng, trong suốt thời gian chiếm trụ.
     Trả về (tải mới mốc 5 phút của mọi trạm, thống kê)."""
     s = month(m, 1); base = d.busy[s]; V = base.copy(); price = d.price[s]; cap = d.cap.copy(); L = cfg['travel_min'] // 5; n = len(V)
     for i, x in (add or {}).items(): cap[i] += x
@@ -20,7 +20,7 @@ def simulate(d, m, src, policy, accept, stay_h, cfg, p_full=None, add=None, log=
     if policy == 'R0': return V, st
     ev = []
     for i in src:
-        z = base[:, i]; inc = np.zeros(n); inc[1:] = np.clip(np.nan_to_num(z[1:] - z[:-1]), 0, 3)
+        z = base[:, i]; inc = np.zeros(n); inc[1:] = np.clip(np.nan_to_num(z[1:] - z[:-1]), 0, cfg['max_arrivals'] or None)
         for t in np.flatnonzero(inc[L:]) + L:
             u = t - L
             if policy == 'R3': go = z[u] >= cfg['high_busy'] * cap[i] - 1e-9

@@ -1,6 +1,7 @@
-"""Đổi kết quả của các module sang 13 bảng chung."""
+"""Đổi kết quả của các module sang các bảng chung."""
 import numpy as np, pandas as pd
-from .data import TIME, month
+from . import data
+from .data import month
 from .optimize import cap_add
 from .suggest import decide_action, recommend_station, Quota
 
@@ -8,7 +9,7 @@ LABEL_COLS = ['month', 'station_id', 'label', 'check_group', 'verified', 'covera
 def stations(d, cfg): return pd.DataFrame(dict(station_id=d.ids, capacity=d.cap.astype(int), type=d.typ, lat=d.info.latitude.values, lon=d.info.longitude.values, cap_add=[cap_add(c, cfg) for c in d.cap]))
 def neighbors(d): return pd.DataFrame([(d.ids[i], d.ids[j], round(k, 3)) for i, (J, Q) in d.nb.items() for j, k in zip(J, Q)], columns=['station_id', 'neighbor_id', 'km'])
 def panel_5min(d, s):
-    n = len(d.ids); b = d.busy[s]; return pd.DataFrame(dict(time=np.repeat(TIME[s], n), station_id=np.tile(d.ids, len(b)), busy=b.ravel(), charging=d.charging[s].ravel().round(3), price=np.where(np.isnan(b), np.nan, d.price[s]).ravel().round(3), valid=~np.isnan(b).ravel()))
+    n = len(d.ids); b = d.busy[s]; return pd.DataFrame(dict(time=np.repeat(data.TIME[s], n), station_id=np.tile(d.ids, len(b)), busy=b.ravel(), charging=d.charging[s].ravel().round(3), price=np.where(np.isnan(b), np.nan, d.price[s]).ravel().round(3), valid=~np.isnan(b).ravel()))
 def panel_hourly(d, s):
     n = len(d.ids); b, q = d.h_busy[s], d.h_charge[s]
     with np.errstate(invalid='ignore', divide='ignore'): r = np.where(b > 0, q / b, np.nan)
@@ -18,7 +19,7 @@ def suggestions(d, s, src, P, cfg, policies=('R1', 'R2')):
     R = []; B, pr = d.busy[s], d.price[s]; L = cfg['travel_min'] // 5
     for pol in policies:
         Q = Quota(len(d.cap), L)
-        for u in np.flatnonzero(TIME[s].minute % 15 == 0):
+        for u in np.flatnonzero(data.TIME[s].minute % 15 == 0):
             Q.tick(u)
             for i in src:
                 if np.isnan(B[u, i]): continue
@@ -26,10 +27,13 @@ def suggestions(d, s, src, P, cfg, policies=('R1', 'R2')):
                 if act != 'binh_thuong':
                     j, st, km = recommend_station(i, B[u], pr[u], Q.held, d.cap, d.nb[i], cfg, d.unloaded[i])
                     if j >= 0: Q.take(u, j)
-                R.append((TIME[s][u], d.ids[i], pol, act, st, d.ids[j] if j >= 0 else None, round(km, 3) if j >= 0 else None, round(pr[u, j] - pr[u, i], 3) if j >= 0 else None))
+                R.append((data.TIME[s][u], d.ids[i], pol, act, st, d.ids[j] if j >= 0 else None, round(km, 3) if j >= 0 else None, round(pr[u, j] - pr[u, i], 3) if j >= 0 else None))
     return pd.DataFrame(R, columns=['time', 'station_id', 'policy', 'action', 'receiver_status', 'receiver_id', 'km', 'price_diff']).astype({'receiver_id': 'Int64'})
 def load_after(la, d, l, keep):
     s = month(l); return pd.concat([pd.DataFrame(dict(scenario_id=i, time=np.repeat(d.hours[s], len(keep)), station_id=np.tile(d.ids[keep], len(h)), busy_mean=h[:, keep].ravel().round(4))) for i, h in la if i[0] == 'S'], ignore_index=True)
+METRIC = {'cut': 'giam_tru_gio_vuot_80_pct', 'net': 'giam_rong_tru_gio_vuot_80_pct'}          # net: đã trừ quá tải mới phát sinh ở trạm nhận
 def sim_result(res):
-    r = res[res.scenario_id.str.match(r'^S\d\d$')].assign(P0_cut_pct=0.); x = r.melt(['plan_month', 'eval_month', 'type', 'scenario_id', 'k'], ['P0_cut_pct', 'P1_cut_pct', 'P2_cut_pct', 'P3_cut_pct']); x['plan'] = x.variable.str[:2]
-    return x.assign(k_total=np.where(x.plan.isin(['P0', 'P1']), 0, x.k), metric='giam_tru_gio_vuot_80_pct', evidence='mo_phong')[['plan_month', 'eval_month', 'type', 'scenario_id', 'plan', 'k_total', 'metric', 'value', 'evidence']]
+    """P0 và P1 không thêm trụ nên ghi một lần với k_total = 0. P2 và P3 có một dòng cho mỗi K."""
+    r = res[res.scenario_id.str.match(r'^S\d\d$')].assign(P0_cut_pct=0., P0_net_pct=0.); x = r.melt(['plan_month', 'eval_month', 'type', 'scenario_id', 'k'], [f'P{n}_{v}_pct' for n in range(4) for v in METRIC]); x['plan'] = x.variable.str[:2]; x['metric'] = x.variable.str[3:6].map(METRIC)
+    x['k_total'] = np.where(x.plan.isin(['P0', 'P1']), 0, x.k); c = ['plan_month', 'eval_month', 'type', 'scenario_id', 'plan', 'k_total', 'metric', 'value', 'evidence']; return x.assign(evidence='mo_phong')[c].drop_duplicates(c[:-2], ignore_index=True)
+def k_curve(rounds): return pd.DataFrame(rounds).rename(columns={'k': 'k_total'})[['plan_month', 'eval_month', 'type', 'k_total', 'method', 'cut', 'cut_pct']].assign(evidence='mo_phong')

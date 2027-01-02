@@ -5,8 +5,9 @@ import sys
 from pathlib import Path
 import numpy as np, pandas as pd
 from . import load_config
+from .actions import CODES
 
-LABELS = {'mat_tin_hieu', 'can_kiem_tra', 'ban_cao_lap_lai', 'theo_doi', 'binh_thuong'}
+LABELS = {'mat_tin_hieu', 'chua_du_lich_su', 'can_kiem_tra', 'ban_cao_lap_lai', 'theo_doi', 'binh_thuong'}
 VERIFIED = {'chua_can', 'chua_xac_minh', 'binh_thuong', 'da_sua', 'co_loi', 'chua_ro'}
 ACTIONS = {'binh_thuong', 'hien_nguy_co', 'khuyen_doi', 'co_the_co_cho'}
 STATUS = {'available', 'unavailable', 'unknown', 'not_required'}
@@ -29,8 +30,12 @@ SCHEMA = {
     'load_after': (['scenario_id', 'time', 'station_id'], dict(scenario_id=MON, time=TIM, station_id=ID, busy_mean=(F, 0, None, 1))),
     'shortlist': (['month', 'scenario_id', 'station_id'], dict(month=MON, scenario_id=MON, station_id=ID, type=TYP, eligible=(B, 0, 0, 0), busy_days_after=(I, 0, 31, 0), reason=MON)),
     'allocation': (['month', 'scenario_id', 'k_total', 'method', 'station_id'], dict(month=MON, scenario_id=MON, type=TYP, k_total=(I, 0, None, 0), method=(METHODS, 0, 0, 0), station_id=ID, x_add=(I, 1, None, 0))),
-    'stability': (['month', 'station_id'], dict(month=MON, station_id=ID, type=TYP, times_selected=(I, 0, None, 0), n_scenarios=(I, 1, None, 0), group=({'uu_tien_khao_sat', 'phu_thuoc_kich_ban', 'chua_uu_tien'}, 0, 0, 0))),
-    'sim_result': (['eval_month', 'type', 'scenario_id', 'plan', 'metric'], dict(plan_month=MON, eval_month=MON, type=TYP, scenario_id=MON, plan=({'P0', 'P1', 'P2', 'P3'}, 0, 0, 0), k_total=(I, 0, None, 0), metric=MON, value=(F, None, None, 0), evidence=({'mo_phong', 'lich_su'}, 0, 0, 0))),
+    'stability': (['month', 'station_id'], dict(month=MON, station_id=ID, type=TYP, k_total=(I, 0, None, 0), times_selected=(I, 0, None, 0), n_scenarios=(I, 1, None, 0), group=({'uu_tien_khao_sat', 'phu_thuoc_kich_ban', 'chua_uu_tien'}, 0, 0, 0))),
+    'sim_result': (['eval_month', 'type', 'scenario_id', 'plan', 'k_total', 'metric'], dict(plan_month=MON, eval_month=MON, type=TYP, scenario_id=MON, plan=({'P0', 'P1', 'P2', 'P3'}, 0, 0, 0), k_total=(I, 0, None, 0), metric=MON, value=(F, None, None, 0), evidence=({'mo_phong', 'lich_su'}, 0, 0, 0))),
+    'k_curve': (['eval_month', 'type', 'k_total', 'method'], dict(plan_month=MON, eval_month=MON, type=TYP, k_total=(I, 0, None, 0), method=(METHODS, 0, 0, 0), cut=(F, None, None, 0), cut_pct=(F, None, None, 0), evidence=({'mo_phong'}, 0, 0, 0))),
+    'alt_radius': (['month', 'station_id', 'radius_km'], dict(month=MON, station_id=ID, radius_km=(F, 0, None, 0), n_full=(I, 1, None, 0), rate_any=(F, 0, 1, 0), rate_not_dearer=(F, 0, 1, 0), rate_unknown=(F, 0, 1, 0))),
+    'actions': (['month', 'station_id', 'group', 'code'], dict(month=MON, station_id=ID, type=TYP, group=({'giup_khach', 'kiem_tra', 'dai_han'}, 0, 0, 0), code=(set(CODES), 0, 0, 0), problem=MON, evidence=MON, action=MON, verify_first=MON, k_total=(I, 0, None, 1),
+                x_add_min=(I, 1, None, 1), x_add_max=(I, 1, None, 1), selected_prev=({'co', 'khong', 'chua_co_ky_truoc'}, 0, 0, 1))),
 }
 
 def check(name, df):
@@ -78,8 +83,13 @@ def check_links(t, cfg=None):
     bad((dz < .02).all().all() and ((dz > -.02) | gap).all().all() and (dz.where(dz < -.02).sum().abs() <= .01 * moved + .02).all(), 'load_after: tổng tải sau khi chuyển khác trước khi chuyển')
     A, sl, k = t['allocation'], t['shortlist'], ['month', 'scenario_id', 'station_id']; j = A.merge(sl[k + ['eligible']], on=k, how='left'); bad(j.eligible.eq(True).all(), 'allocation: có trạm không đủ điều kiện')
     bad((A.groupby(['month', 'type', 'scenario_id', 'method', 'k_total']).x_add.sum().reset_index().eval('x_add <= k_total')).all(), 'allocation: tổng trụ vượt K'); bad((A.x_add <= A.station_id.map(st.cap_add)).all(), 'allocation: có trạm vượt trần')
-    j = sl[sl.eligible].merge(L, on=['month', 'station_id']); bad((j.label.eq('ban_cao_lap_lai') | j.verified.isin(['binh_thuong', 'da_sua'])).all() and (j.coverage >= cfg['survey_coverage']).all(), 'shortlist: có trạm chưa xác minh hoặc thiếu dữ liệu'); bad((sl.eligible <= (sl.busy_days_after >= cfg['repeat_days'])).all(), 'shortlist: trạm đủ điều kiện mà dưới mức lặp lại')
-    m = A[(A.method == 'toi_uu')].groupby(['month', 'station_id']).scenario_id.nunique(); y = t['stability']; w = [int(r.station_id) for r in y.itertuples() if m.get((r.month, r.station_id), 0) != r.times_selected]; bad(not w, f'stability: times_selected không khớp allocation ở trạm {w}'); bad((y.n_scenarios == len(t['scenarios'])).all(), 'stability: n_scenarios khác số kịch bản')
+    j = sl[sl.eligible].merge(L, on=['month', 'station_id']); bad((j.label.eq('ban_cao_lap_lai') | j.verified.eq('binh_thuong')).all() and (j.coverage >= cfg['survey_coverage']).all(), 'shortlist: có trạm chưa xác minh hoặc thiếu dữ liệu'); bad((sl.eligible <= (sl.busy_days_after >= cfg['repeat_days'])).all(), 'shortlist: trạm đủ điều kiện mà dưới mức lặp lại')
+    m = A[(A.method == 'toi_uu')].groupby(['month', 'station_id', 'k_total']).scenario_id.nunique(); y = t['stability']; w = [int(r.station_id) for r in y.itertuples() if m.get((r.month, r.station_id, r.k_total), 0) != r.times_selected]; bad(not w, f'stability: times_selected không khớp allocation ở trạm {w}'); bad((y.n_scenarios == len(t['scenarios'])).all(), 'stability: n_scenarios khác số kịch bản')
+    w = p[p.charging > p.busy + cfg['charging_tol'] + 1e-3]; bad(w.empty, f'panel_5min: {len(w)} mốc có charging lớn hơn busy')
+    ac, ar = t['actions'], t['alt_radius']; z = ac[ac.group == 'dai_han']; bad(not z.duplicated(['month', 'station_id']).any() and set(ac.station_id) == set(z.station_id), 'actions: mỗi trạm phải có đúng một việc dài hạn')
+    j = z.merge(y, on=['month', 'station_id'], suffixes=('', '_s')); g = ['uu_tien_khao_sat', 'phu_thuoc_kich_ban']; bad((j.code == j['group_s']).all() and set(z[z.code.isin(g)].station_id) <= set(y.station_id), 'actions: việc dài hạn không khớp stability')
+    bad(y.k_total.nunique() <= 1 and set(z.k_total) <= set(y.k_total), 'actions: K khác K của stability'); j = z.merge(L, on=['month', 'station_id']); bad((j.code.eq('tam_hoan') | ~(j.label.isin(['mat_tin_hieu', 'chua_du_lich_su']) | (j.label.eq('can_kiem_tra') & j.verified.ne('binh_thuong')))).all(), 'actions: trạm cần xác minh mà không tạm hoãn')
+    bad((ar.rate_not_dearer <= ar.rate_any + 1e-6).all() and (ar.rate_any + ar.rate_unknown <= 1 + 1e-4).all() and ar.sort_values('radius_km').groupby(['month', 'station_id']).rate_any.apply(lambda v: v.is_monotonic_increasing).all(), 'alt_radius: các tỷ lệ không hợp lý'); bad(set(ac[ac.group == 'giup_khach'].station_id) <= set(ar.station_id), 'actions: có trạm không có trong alt_radius')
     return e
 
 def read_folder(folder): return {n: pd.read_csv(Path(folder) / f'{n}.csv', dtype={'gap_hours': str}) for n in SCHEMA}
