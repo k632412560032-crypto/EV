@@ -92,6 +92,9 @@ def test_doi_thang_doi_K_doi_so_tru(d):
 def test_xac_minh_xong_thi_vao_dien_xet(d): assert 9012 not in plan(d, K=6)[1] and 9012 in plan(d, K=6, chk={9012: 'binh_thuong'})[1]
 def test_moi_tram_mot_viec_dai_han_va_du_bon_cau_hoi(t):
     a = t['actions']; assert (a[a.group == 'dai_han'].groupby('station_id').size() == 1).all() and (a[['problem', 'evidence', 'action', 'verify_first']] != '').all().all() and {'tam_hoan', 'bat_thuong'} <= set(a.code[a.station_id == 9003])
+def test_ap_luc_con_lai_hien_truoc_va_sau(t):
+    cap = t['stations'].set_index('station_id').capacity; r = actions.remaining(t['shortlist'], t['load_after'], cap, C); a = t['actions']; e = a[a.code.isin(['uu_tien_khao_sat', 'phu_thuoc_kich_ban', 'chua_uu_tien']) & a.station_id.isin(r.index)]
+    L = t['labels_monthly'].set_index('station_id'); assert (r.days == L.busy_days[r.index]).all() and (r.over_min <= r.over + .1).all() and (r.over_min < r.over - .1).any() and len(e) and e.evidence.str.contains('sau điều phối còn').all()
 
 def test_du_lieu_mau_dat(t): [check(n, x) for n, x in t.items()]; assert check_links(t) == []
 def test_mau_du_tinh_huong(t):

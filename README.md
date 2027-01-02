@@ -37,6 +37,7 @@ Cần Python từ 3.12. Dữ liệu UrbanEV không nằm trong repo. `<thư mụ
 | `evchargeflow/actions.py` | Bảng khả năng thay thế theo bán kính (M4), bảng hành động (M5) | B, C |
 | `evchargeflow/simulate.py` | M6 mô phỏng, gọi lại đúng hàm gợi ý của M4 | C (code), D (kịch bản) |
 | `evchargeflow/evaluate.py`, `report.py` | Các phép đánh giá, hình, bảng tổng hợp | D |
+| `tools/kiem_ap_luc.py` | Kiểm áp lực còn lại có phụ thuộc tỷ lệ khách đồng ý không (đặc tả mục 4.4). Chạy sau `run_all.py` | D |
 | `evchargeflow/contract.py`, `tables.py` | Data contract, kiểm tra chéo | A, mọi người dùng |
 
 ## Ba mức bằng chứng

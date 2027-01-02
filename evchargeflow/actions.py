@@ -33,8 +33,15 @@ def alternatives(d, m, S, cfg):
             R.append((m, int(d.ids[i]), float(r), len(u), a.mean(), cheap[:, w].any(1).mean(), (~a & lost).mean()))
     return pd.DataFrame(R, columns=RADIUS_COLS), hours
 
-def build_actions(L, alt, stability, allocation, cfg, prev=None):
-    """L: nhãn một tháng, có type và capacity. alt: alt_radius cùng tháng. stability, allocation: cùng tháng, tại một số K. prev: stability tháng trước, không có thì để trống.
+def remaining(shortlist, load_after, cap, cfg):
+    """Áp lực còn lại sau điều phối của từng trạm nguồn, một tháng: số ngày bận cao (days) và trụ-giờ vượt 80% (over), trước là S00, sau là thấp nhất và cao nhất của các kịch bản còn lại. Chỉ để hiện cho quản lý, không thêm điều kiện."""
+    s = shortlist; la = load_after[load_after.station_id.isin(s.station_id)]; c = la.station_id.map(cap) * cfg['high_busy']; o = (la.busy_mean - c).clip(lower=0).groupby([la.station_id, la.scenario_id]).sum().unstack()
+    w = s.pivot(index='station_id', columns='scenario_id', values='busy_days_after'); R = pd.DataFrame(index=w.index)
+    for n, t in (('days', w), ('over', o.reindex(w.index))): x = t.drop(columns='S00'); R[n] = t['S00']; R[f'{n}_min'], R[f'{n}_max'] = x.min(axis=1), x.max(axis=1)
+    return R
+
+def build_actions(L, alt, stability, allocation, cfg, prev=None, after=None):
+    """L: nhãn một tháng, có type và capacity. alt: alt_radius cùng tháng. stability, allocation: cùng tháng, tại một số K. prev: stability tháng trước, không có thì để trống. after: kết quả của remaining().
     Mỗi dòng là một việc. App gộp lại thành một dòng mỗi trạm. Chỉ lập cho trạm một loại trụ, từ min_piles trụ."""
     pc = lambda x: f'{x:.0%}'; A = alt.set_index(['station_id', 'radius_km']); near = set(alt.station_id); st = stability.set_index('station_id'); k = int(stability.k_total.iloc[0]) if len(stability) else cfg['k_default']
     x = allocation[(allocation.method == 'toi_uu') & (allocation.k_total == k)].groupby('station_id').x_add.agg(['min', 'max']); old = None if prev is None or prev.empty else prev.set_index('station_id').times_selected; R = []
@@ -52,6 +59,8 @@ def build_actions(L, alt, stability, allocation, cfg, prev=None):
         if odd or few or (r.busy_days >= cfg['repeat_days'] and r.coverage < cfg['survey_coverage']): add('tam_hoan', f'{r.busy_days} ngày bận cao; {cov}')
         elif i in st.index:
             q = st.loc[i]; sel = q.times_selected > 0; lo, hi = (int(x.loc[i, 'min']), int(x.loc[i, 'max'])) if sel else (None, None)
-            add(q.group, f'{r.busy_days} ngày bận cao; được chọn ở {q.times_selected}/{q.n_scenarios} kịch bản; {cov}', lo, hi)
+            if after is None or i not in after.index: rest = f'{r.busy_days} ngày bận cao'
+            else: a = after.loc[i]; rg = lambda lo, hi: f'{lo:.0f}' if round(lo) == round(hi) else f'{lo:.0f} đến {hi:.0f}'; rest = f"{a.days:.0f} ngày bận cao, sau điều phối còn {rg(a.days_min, a.days_max)}; {a.over:.0f} trụ-giờ vượt {pc(cfg['high_busy'])}, sau điều phối còn {rg(a.over_min, a.over_max)} (mô phỏng)"
+            add(q.group, f'{rest}; được chọn ở {q.times_selected}/{q.n_scenarios} kịch bản; {cov}', lo, hi)
         else: add('theo_doi' if r.busy_days < cfg['repeat_days'] else 'chua_uu_tien', f'{r.busy_days} ngày bận cao; {cov}')
     return pd.DataFrame(R, columns=ACTION_COLS).astype({c: 'Int64' for c in ('k_total', 'x_add_min', 'x_add_max')})

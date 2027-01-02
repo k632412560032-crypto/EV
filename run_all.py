@@ -92,7 +92,10 @@ if __name__ == '__main__':
             for k, v in f.result().items(): res.setdefault(k, []).append(v if isinstance(v, pd.DataFrame) else pd.DataFrame(v))
     for k, v in res.items(): pd.concat([x for x in v if len(x)], ignore_index=True).to_csv(OUT / f'{k}.csv', index=False)
     rd = lambda f: pd.read_csv(OUT / f'{f}.csv', dtype={'gap_hours': str}); tb.k_curve(rd('chia_tru_vong')).to_csv(OUT / 'duong_cong_so_tru.csv', index=False); Z, A, al = rd('on_dinh'), rd('ban_kinh'), rd('phan_bo'); G = []; prev = None
-    for l, _ in pairs(): z = Z[Z.month == l]; G.append(actions.build_actions(LAB[l], A[A.month == l], z, al[(al.month == l) & al.scenario_id.str.match(r'^S\d\d$')], CFG, prev)); prev = z
+    sl = rd('ds_xet'); sl = sl[sl.scenario_id.str.match(r'^S\d\d$')]; cap = dict(zip(d.ids, d.cap))
+    for l, _ in pairs():
+        z = Z[Z.month == l]; la = pd.concat([pd.read_csv(BIG / f'load_after_{l}_{t}.csv.gz') for t in ('slow', 'fast')])
+        G.append(actions.build_actions(LAB[l], A[A.month == l], z, al[(al.month == l) & al.scenario_id.str.match(r'^S\d\d$')], CFG, prev, actions.remaining(sl[sl.month == l], la, cap, CFG))); prev = z
     pd.concat(G).to_csv(OUT / 'hanh_dong.csv', index=False)
     from evchargeflow import report; report.main()
     print('xong', round(time.time() - t0), 's')

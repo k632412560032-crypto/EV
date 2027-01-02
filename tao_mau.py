@@ -43,7 +43,7 @@ def make():
         sl, al, rs, la = ev.run_scenarios(d, L, PLAN, EVAL, ty, Pl, Pm, CFG, (1, K, 3, 4), r1=False); O['sl'].append(sl); O['al'].append(al); O['rs'].append(tb.sim_result(rs)); O['la'].append(tb.load_after(la, d, PLAN, [k for k in range(len(d.ids)) if d.typ[k] == ty])); O['st'].append(ev.stability(al, sl.station_id.unique(), PLAN, ty, K))
     for a, b in (('sl', 'shortlist'), ('al', 'allocation'), ('rs', 'sim_result'), ('la', 'load_after'), ('st', 'stability')): t[b] = pd.concat(O[a], ignore_index=True)
     LAB = {m: diagnose.label_month(d, m, CFG) for m in data.MONTHS}; CV = [r for ty in ('slow', 'fast') for r in ev.rounds(d, LAB, ty, CFG, range(7))[0] if r['plan_month'] == PLAN]; t['k_curve'] = tb.k_curve(CV)
-    t['alt_radius'] = actions.alternatives(d, PLAN, [k for k in range(len(d.ids)) if d.cap[k] >= CFG['min_piles']], CFG)[0].round(4); t['actions'] = actions.build_actions(L, t['alt_radius'], t['stability'], t['allocation'], CFG)
+    t['alt_radius'] = actions.alternatives(d, PLAN, [k for k in range(len(d.ids)) if d.cap[k] >= CFG['min_piles']], CFG)[0].round(4); t['actions'] = actions.build_actions(L, t['alt_radius'], t['stability'], t['allocation'], CFG, after=actions.remaining(t['shortlist'], t['load_after'], dict(zip(L.station_id, L.capacity)), CFG))
     return t
 
 if __name__ == '__main__':
