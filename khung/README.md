@@ -57,3 +57,5 @@ python chay.py tat-ca --goc "D:/.../UrbanEVDataset" --tu m4 # sửa từ M4 tr�
 ```
 
 Nếu tháng 11 chọn mức khuyên đổi khác `p_advise`, lệnh sẽ dừng và báo. Nhóm trưởng sửa `config.yaml` rồi chạy lại từ `m4`. Số trong slide, báo cáo và app chỉ lấy từ `bang/` của lần chạy này.
+
+Các phân tích phụ cho báo cáo (có và không có sàng lọc, độ nhạy, kịch bản thuận lợi, cảnh báo khi trạm còn chỗ) do nhóm trưởng chạy từ chính `bang/` này, kết quả ở `bang/phu/`. Không ai phải code thêm.

@@ -27,8 +27,8 @@ def suggestions(d, s, src, P, cfg, policies=('R1', 'R2')):
                 if act != 'binh_thuong':
                     j, st, km = recommend_station(i, B[u], pr[u], Q.held, d.cap, nb[i], cfg, d.unloaded[i])
                     if j >= 0: Q.take(u, j)
-                R.append((data.TIME[s][u], d.ids[i], pol, act, st, d.ids[j] if j >= 0 else None, round(km, 3) if j >= 0 else None, round(pr[u, j] - pr[u, i], 3) if j >= 0 else None))
-    return pd.DataFrame(R, columns=['time', 'station_id', 'policy', 'action', 'receiver_status', 'receiver_id', 'km', 'price_diff']).astype({'receiver_id': 'Int64'})
+                R.append((data.TIME[s][u], d.ids[i], pol, act, st, d.ids[j] if j >= 0 else None, round(km, 3) if j >= 0 else None, round(pr[u, j] - pr[u, i], 3) if j >= 0 else None, int(d.cap[j] - B[u, j]) if j >= 0 else None))
+    return pd.DataFrame(R, columns=['time', 'station_id', 'policy', 'action', 'receiver_status', 'receiver_id', 'km', 'price_diff', 'receiver_free']).astype({'receiver_id': 'Int64', 'receiver_free': 'Int64'})
 def forecast(d, s, src, P, cfg, model):
     """Mọi mốc 5 phút, vì mô phỏng cần đủ. Bỏ mốc trạm không có dữ liệu."""
     B = d.busy[s][:, src]; p = np.column_stack([P[k] for k in src]); w = ~np.isnan(B) & ~np.isnan(p); u, c = np.nonzero(w); t = data.TIME[s][u]

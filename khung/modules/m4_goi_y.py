@@ -9,7 +9,7 @@ LUẬT CHUNG
 TỪNG BẢNG
 - chon_nguong: dùng tháng cfg['ky']['chon_nguong'], sạc chậm. Với mỗi mục tiêu trong goal_grid, lấy mức cao nhất trong advise_grid còn giữ được ít nhất từng đó phần lời khuyên phù hợp của R1. Không mức nào đạt thì ghi 0, tức là dùng R1. minutes_full: cùng quy tắc cho luật "kín càng lâu", thử mọi số phút đã kín có trong dữ liệu. Số phút đã kín tính cả mốc hiện tại là 5.
 - loi_khuyen: tháng chọn ngưỡng và các tháng danh_gia. Ba luật: R1, Forecasting ở mọi mức trong advise_grid, kín càng lâu với minutes_full đã chọn. KHÔNG chọn lại mốc nào bằng tháng đánh giá.
-- suggestions: mỗi 15 phút mỗi trạm nguồn có một khách hỏi, xử lý theo thời gian rồi theo thứ tự trạm trong stations. R1 và R2 có hạn mức suất riêng. Dùng Quota(số trạm, travel_min // 5).
+- suggestions: mỗi 15 phút mỗi trạm nguồn có một khách hỏi, xử lý theo thời gian rồi theo thứ tự trạm trong stations. receiver_free là số trụ trống của trạm B lúc đó (số trụ trừ số trụ bận), app hiện cho khách (BR-10), không trừ suất đang giữ. R1 và R2 có hạn mức suất riêng. Dùng Quota(số trạm, travel_min // 5).
 - alt_radius: các mốc 15 phút trạm đang kín, bao nhiêu phần có nơi nhận trong từng bán kính. Chưa trừ suất.
 - nhieu_khach: 1, 2, 3, 5, 10 khách cùng hỏi ở mỗi trạm đang kín, so bốn cách. Không so đáp án vì có lấy mẫu ngẫu nhiên.
 

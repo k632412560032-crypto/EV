@@ -47,5 +47,6 @@ def outcomes():
     for z in ('Khách có chịu đổi trạm không', 'Trạm bị gắn cờ có lỗi thật không', 'Thêm trụ phục vụ thêm bao nhiêu khách, có lãi không'): out.append(('Toàn hệ thống', z, 'Chưa có dữ liệu', 'Chưa kiểm chứng'))
     pd.DataFrame(out, columns=['luong', 'outcome', 'ket_qua', 'muc_bang_chung']).to_csv(K / 'tong_hop_outcome.csv', index=False)
 
-def main(): H.mkdir(exist_ok=True); six_stations(); topn(); screening(); outcomes()
+def main(k=None, h=None):
+    global K, H; K, H = k or K, h or H; H.mkdir(exist_ok=True); six_stations(); topn(); screening(); outcomes()
 if __name__ == '__main__': main()

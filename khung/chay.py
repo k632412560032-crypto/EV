@@ -6,7 +6,7 @@
   python chay.py tat-ca --goc <thư mục> --tu m4             chạy tiếp từ M4, dùng lại các bảng trước đó trong bang/
 
 Mỗi module chỉ nhận đúng các bảng ghi ở BAN_GIAO. Cần thêm bảng thì báo nhóm trưởng, không tự đọc file khác."""
-import argparse, importlib.util, sys, time
+import argparse, importlib.util, shutil, sys, time
 from pathlib import Path
 import numpy as np, pandas as pd, yaml
 ROOT = Path(__file__).resolve().parent; sys.path.insert(0, str(ROOT))
@@ -29,7 +29,7 @@ WIDE = {'panel_5min': ['busy', 'charging', 'price'], 'forecast': ['p_full']}    
 CHU = {'reason', 'evidence', 'problem', 'action', 'verify_first', 'model'}             # câu chữ, không so từng ký tự
 
 def nap(code, m):
-    f = Path(code) / f'{FILE[m]}.py'; sp = importlib.util.spec_from_file_location(FILE[m], f); mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod); return getattr(mod, {'m6a': 'run_m6a', 'm6b': 'run_m6b'}.get(m, 'run'))
+    sys.path.append(str(Path(code).resolve().parent)); f = Path(code) / f'{FILE[m]}.py'; sp = importlib.util.spec_from_file_location(FILE[m], f); mod = importlib.util.module_from_spec(sp); sp.loader.exec_module(mod); return getattr(mod, {'m6a': 'run_m6a', 'm6b': 'run_m6b'}.get(m, 'run'))
 
 def ky_that(cfg, thang):
     """Kỳ học, chọn ngưỡng và đánh giá khi chạy thật (đặc tả mục 5.2, 5.5). Mỗi vòng là (tháng lập kế hoạch, tháng đánh giá)."""
@@ -119,7 +119,7 @@ def tat_ca(goc, code, tu, out):
         if m == 'm4':
             z = ra['chon_nguong']; p = float(z.p_advise[z.in_use].iloc[0])
             if abs(p - cfg['p_advise']) > 1e-9: sys.exit(f"DỪNG  tháng chọn ngưỡng cho p_advise = {p}, config đang là {cfg['p_advise']}. Báo nhóm trưởng sửa config.yaml rồi chạy lại từ m4.")
-    (Path(out) / 'lan_chay.txt').write_text(f'{phien}, chạy từ {tu}, {len(read_table(out, "stations"))} trạm, p_advise = {cfg["p_advise"]}\n', encoding='utf-8'); return kiem_that(out, cfg)
+    shutil.copy(ROOT / 'config.yaml', Path(out) / 'config.yaml'); (Path(out) / 'lan_chay.txt').write_text(f'{phien}, chạy từ {tu}, {len(read_table(out, "stations"))} trạm, p_advise = {cfg["p_advise"]}\n', encoding='utf-8'); return kiem_that(out, cfg)
 
 def kiem_that(out, cfg):
     """Kiểm tra chéo trên từng tháng lập kế hoạch, chỉ lấy các trạm có liên quan cho nhẹ máy."""

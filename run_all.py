@@ -1,4 +1,4 @@
-"""Chạy lại toàn bộ kết quả chính thức: python run_all.py <thư mục UrbanEVDataset> [thư mục đệm]. Kết quả ghi vào ket_qua/, hình vào hinh/."""
+"""Đường chạy cũ, chỉ để dò lỗi, không lấy số chính thức ở đây (số chính thức: khung/chay.py tat-ca và tools/phan_tich_phu.py): python run_all.py <thư mục UrbanEVDataset> [thư mục đệm]. Kết quả ghi vào ket_qua/, hình vào hinh/."""
 import sys, time, multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -43,7 +43,7 @@ def job_rounds(t):
     for k, vs in (('high_busy', (.7, .9)), ('repeat_days', (5, 12)), ('frozen_h', (12, 48))):
         for v in vs: c = CFG | {k: v}; add(k, v, c, relabel(c))
     c = CFG | dict(valid_marks=6); e = SimpleNamespace(**vars(d)); e.h_busy, e.h_charge = hourly(d.busy, 6), hourly(d.charging, 6); add('valid_marks', 6, c, relabel(c, e), e)
-    d2 = data.load(SRC, CFG, CACHE, drop_ranges=False); add('giu_khoang_09_12', 'co', CFG, {m: diagnose.label_month(d2, m, CFG) for m in data.MONTHS}, d2)
+    if SRC: d2 = data.load(SRC, CFG, CACHE, drop_ranges=False); add('giu_khoang_09_12', 'co', CFG, {m: diagnose.label_month(d2, m, CFG) for m in data.MONTHS}, d2)
     M = []                                                         # kiểm tra chéo bằng quy hoạch nguyên
     for l, _ in pairs():
         H = ev.load_of(d, l, ev.pos(d, LAB[l], diagnose.eligible(LAB[l], CFG, t))); g = allocate(H, d.cap, K, CFG); _, f = allocate_milp(H, d.cap, K, CFG); M.append(dict(type=t, plan_month=l, greedy_over80=round(ev.total(H, d.cap, CFG, g), 4), milp_over80=round(f, 4)))
