@@ -1,5 +1,5 @@
 """Tạo dữ liệu GIẢ nhỏ để dựng giao diện và nghiệm thu từng module. Đầu vào là giả, mọi bảng sau đó do chính các hàm của dự án tính ra.
-Không dùng số ở đây trong báo cáo. Chạy: python tao_mau.py   (ghi vào mau/)"""
+Không dùng số ở đây trong báo cáo. Chạy: python tao_mau.py   (ghi vào khung/mau/ và khung/mau_goc/)"""
 from types import SimpleNamespace
 import numpy as np, pandas as pd
 from evchargeflow import load_config, ROOT, data, actions
@@ -58,9 +58,9 @@ def write_raw(out):
         b, e = busy[w, k], ~np.isnan(busy[w, k]); pd.DataFrame(dict(time=data.TIME[w], busy=b, idle=cap[k] - b, s_price=np.where(e, .6, np.nan), e_price=np.where(e, round(S[i][5] - .6, 2), np.nan), duration=ch[w, k] / 12)).to_csv(R / f'charge_5min/{i}.csv', index=False, float_format='%.6g')
 
 if __name__ == '__main__':
-    t = make(); out = ROOT / 'mau'; out.mkdir(exist_ok=True)
+    t = make(); out = ROOT.parent / 'khung/mau'; out.mkdir(exist_ok=True)
     for f in out.glob('*.csv*'): f.unlink()
     for n, x in t.items(): check(n, x).to_csv(out / f'{n}.csv{".gz" if len(x) > 50000 else ""}', index=False, compression=dict(method='gzip', mtime=0) if len(x) > 50000 else None)
-    write_raw(ROOT / 'mau_goc')
+    write_raw(ROOT.parent / 'khung/mau_goc')
     e = check_links(t); assert not e, e
     print({n: len(x) for n, x in t.items()}); print(t['labels_monthly'][['station_id', 'label', 'check_group', 'busy_days', 'reason']].to_string()); print(t['stability'].to_string()); print(t['actions'][['station_id', 'code', 'evidence', 'x_add_min', 'x_add_max']].to_string()); print(t['suggestions'].groupby(['policy', 'action', 'receiver_status']).size()); print(t['sim_result'].groupby(['type', 'plan']).value.agg(['min', 'max']))

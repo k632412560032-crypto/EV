@@ -1,4 +1,0 @@
-month,type,goal,in_use,p_advise,minutes_full,full_times,right_total
-2022-11,slow,0.85,False,0.5,25.0,984,858
-2022-11,slow,0.9,True,0.5,15.0,984,858
-2022-11,slow,0.95,False,0.0,10.0,984,858

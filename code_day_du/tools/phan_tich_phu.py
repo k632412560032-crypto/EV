@@ -3,7 +3,7 @@ Chỉ đọc các bảng của lần chạy chính thức, không học lại mo
 Chạy sau khi chay.py tat-ca báo ĐẠT:  python tools/phan_tich_phu.py <thư mục bang> [thư mục UrbanEVDataset]
 Thư mục gốc chỉ cần cho một dòng độ nhạy: giữ lại khoảng lỗi ngày 09/12 (drop_ranges)."""
 import shutil, sys, tempfile, time; from pathlib import Path
-G = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(G), str(G / 'tools'), str(G / 'khung')]
+G = Path(__file__).resolve().parents[1]; sys.path[:0] = [str(G), str(G / 'tools'), str(G.parent / 'khung')]
 import multiprocessing as mp; from concurrent.futures import ProcessPoolExecutor
 import numpy as np, pandas as pd
 B = Path(sys.argv[1]); GOC = sys.argv[2] if len(sys.argv) > 2 else ''; TMP = tempfile.mkdtemp(); sys.argv = ['run_all.py', GOC, TMP]

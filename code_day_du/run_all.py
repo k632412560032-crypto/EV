@@ -1,4 +1,4 @@
-"""Đường chạy cũ, chỉ để dò lỗi, không lấy số chính thức ở đây (số chính thức: khung/chay.py tat-ca và tools/phan_tich_phu.py): python run_all.py <thư mục UrbanEVDataset> [thư mục đệm]. Kết quả ghi vào ket_qua/, hình vào hinh/."""
+"""Đường chạy cũ, chỉ để dò lỗi, không lấy số chính thức ở đây (số chính thức: ../khung/chay.py tat-ca và tools/phan_tich_phu.py): python run_all.py <thư mục UrbanEVDataset> [thư mục đệm]. Kết quả ghi vào ket_qua/, hình vào hinh/."""
 import sys, time, multiprocessing as mp
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
