@@ -6,3 +6,4 @@ PyYAML>=6.0
 matplotlib>=3.9
 pytest>=8.0
 scikit-learn>=1.5
+notebook>=7.0

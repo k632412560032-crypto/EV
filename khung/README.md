@@ -16,6 +16,7 @@ python chay.py m5                      # thay m5 bằng phần của bạn. Lúc
 | Chỗ | Là gì | Ai được sửa |
 |---|---|---|
 | `modules/m?_....py` | Phần của từng người. Đầu file ghi sẵn nhận gì, trả gì, luật nào | Người phụ trách |
+| `eda.ipynb` | Notebook EDA theo 4 bước của đề, có sẵn câu hỏi và một hình làm mẫu. Mở bằng `jupyter notebook eda.ipynb` | Người làm M1 |
 | `app.py` | App Streamlit, đọc bảng trong `mau/`, sau đổi sang `bang/` | Người làm app |
 | `dung_chung/`, `config.yaml`, `ky_mau.yaml`, `chay.py` | Hàm, tham số, định dạng bảng, lệnh kiểm tra dùng chung | Chỉ nhóm trưởng |
 | `mau/` | Dữ liệu giả, có sẵn đầu vào và đáp án của mọi phần | Không ai |
