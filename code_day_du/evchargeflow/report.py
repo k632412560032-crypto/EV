@@ -33,7 +33,7 @@ def screening():
 
 def outcomes():
     """Mỗi dòng là một outcome, kèm mức bằng chứng. Số lấy thẳng từ các bảng kết quả."""
-    n = lambda v, k=1: f'{v:.{k}f}'.replace('.', ','); T, A, V, S, R, X = (rd(f) for f in ('eda_top_n', 'loi_khuyen', 'chia_tru_vong', 'eda_sang_loc', 'kich_ban', 'nhieu_khach')); A = A[A.role == 'danh_gia']; th = load_config()['p_advise']; ms = sorted(A.month.unique()); last = ms[-1]; ml = ', '.join(str(int(m[5:])) for m in ms); L = 'Lịch sử'; M = 'Mô phỏng'; out = []
+    n = lambda v, k=1: f'{v:.{k}f}'.replace('.', ','); T, A, V, S, R, X = (rd(f) for f in ('eda_top_n', 'loi_khuyen', 'chia_tru_vong', 'eda_sang_loc', 'kich_ban', 'nhieu_khach')); A = A[A.role == 'danh_gia']; th = P or load_config()['p_advise']; ms = sorted(A.month.unique()); last = ms[-1]; ml = ', '.join(str(int(m[5:])) for m in ms); L = 'Lịch sử'; M = 'Mô phỏng'; out = []
     t = T[(T.type == 'slow') & (T.top_n == 10)]; out.append(('Kiểm tra', 'Trạm cần kiểm tra trong 10 trạm sạc chậm bận nhất, từng tháng', ', '.join(map(str, t.flagged)), L))
     for ty, nm in (('slow', 'Sạc chậm'), ('fast', 'Sạc nhanh')):
         a = A[(A.type == ty) & (A.scope == 'tram_xet_mo_rong') & ((A.rule == 'Forecasting') & (A.threshold == th) if th else A.rule == 'R1_cu_kin_la_khuyen')].set_index('month')
@@ -47,6 +47,7 @@ def outcomes():
     for z in ('Khách có chịu đổi trạm không', 'Trạm bị gắn cờ có lỗi thật không', 'Thêm trụ phục vụ thêm bao nhiêu khách, có lãi không'): out.append(('Toàn hệ thống', z, 'Chưa có dữ liệu', 'Chưa kiểm chứng'))
     pd.DataFrame(out, columns=['luong', 'outcome', 'ket_qua', 'muc_bang_chung']).to_csv(K / 'tong_hop_outcome.csv', index=False)
 
-def main(k=None, h=None):
-    global K, H; K, H = k or K, h or H; H.mkdir(exist_ok=True); six_stations(); topn(); screening(); outcomes()
+P = None
+def main(k=None, h=None, p=None):
+    global K, H, P; K, H, P = k or K, h or H, p; H.mkdir(exist_ok=True); six_stations(); topn(); screening(); outcomes()
 if __name__ == '__main__': main()

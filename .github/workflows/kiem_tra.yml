@@ -1,0 +1,19 @@
+# Chạy code đầy đủ trên dữ liệu mẫu. Bản cho nhóm nằm ở khung/.github/.
+name: Kiểm tra trên dữ liệu mẫu
+on:
+  push:
+    branches: [main, 'claude/**']
+  pull_request:
+jobs:
+  kiem-tra:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: khung/requirements.txt
+      - run: pip install numpy pandas lightgbm scipy PyYAML scikit-learn
+      - run: cd khung && python chay.py kiem-het --code ../code_day_du/doi_chieu

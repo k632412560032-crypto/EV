@@ -51,6 +51,19 @@ def doubtful(T):
     """Trạm còn nghi vấn ở cuối tháng: bị gắn cờ mà chưa xác minh, hoặc phiếu chưa xử lý xong. Không được xét thêm trụ, và tháng SAU không được nhận khách (BR-06)."""
     return ((T.label == 'can_kiem_tra') & ~T.verified.isin(['binh_thuong', 'da_sua'])) | T.verified.isin(OPEN)
 
+def eligible(T, cfg, typ=None, busy_days=None):
+    """Trạm được xét thêm trụ. busy_days: số ngày bận cao sau khi xét điều phối của một kịch bản (mặc định: chưa điều phối).
+    Trạm đã sửa thì tháng có lỗi không được dùng làm bằng chứng nhu cầu. Trạm được xét lại khi một tháng sau đó không còn bị gắn cờ."""
+    bd = T.busy_days if busy_days is None else busy_days
+    clear = ~T.verified.isin(OPEN + ('da_sua',)) & ((T.label == 'ban_cao_lap_lai') | ((T.label == 'can_kiem_tra') & (T.verified == 'binh_thuong')))
+    e = clear & (T.type != 'mixed') & (T.capacity >= cfg['min_piles']) & (T.coverage >= cfg['survey_coverage']) & (bd >= cfg['repeat_days'])
+    return e & (T.type == typ) if typ else e
+
+def duoc_xet(nhan, stations, cfg, loai=None):
+    """Mã các trạm được xét ở MỘT tháng, theo thứ tự trong stations. nhan: các dòng labels_monthly của tháng đó. loai: 'slow', 'fast', hoặc bỏ trống là cả hai.
+    M3 (trạm để học), M4 (trạm nguồn): đưa nhãn tháng TRƯỚC. M5, M6 (trạm nguồn): đưa nhãn tháng lập kế hoạch, M6b giữ nguyên danh sách đó khi đo ở tháng sau."""
+    T = stations[['station_id', 'type', 'capacity']].merge(nhan, on='station_id'); return T.station_id[eligible(T, cfg, loai)].astype(int).tolist()
+
 class Wide:
     """Dữ liệu 5 phút dạng rộng: mỗi cột số là một bảng (hàng là thời gian, cột là mã trạm). Dùng thay bảng dài vì đủ trạm là gần 90 triệu dòng.
     w['busy'] là bảng đủ thời gian; w.cut('busy', '2022-12') là một tháng; w.cut('busy', '2022-10', '2022-11') là hai tháng. Ô trống là không có dữ liệu."""

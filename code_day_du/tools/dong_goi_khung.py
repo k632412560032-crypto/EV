@@ -7,5 +7,5 @@ CHEP = [('config.yaml', 'config.yaml'), ('data/phieu_kiem_tra.csv', 'phieu_kiem_
 def main(out=None):
     for a, b in CHEP: shutil.copy(R / a, K / b)
     if out:
-        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z: [z.write(f, Path('ev_khung') / f.relative_to(K)) for f in sorted(K.rglob('*')) if f.is_file() and not {'__pycache__', 'ra', 'bang'} & set(f.parts)]
+        with zipfile.ZipFile(out, 'w', zipfile.ZIP_DEFLATED) as z: [z.write(f, Path('ev_khung') / f.relative_to(K)) for f in sorted(K.rglob('*')) if f.is_file() and not {'__pycache__', 'ra', 'ra_that', 'bang', 'bang_nhom', 'ket_qua', '.ipynb_checkpoints'} & set(f.parts)]
 if __name__ == '__main__': main(sys.argv[1] if len(sys.argv) > 1 else None)

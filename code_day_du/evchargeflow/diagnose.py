@@ -1,7 +1,7 @@
 """M2. Gán một nhãn cho mỗi trạm mỗi tháng (BR-01 đến BR-05) và lập danh sách được xét thêm trụ (BR-11, BR-12)."""
 import numpy as np, pandas as pd
 from .data import month
-from .common import OPEN, read_checks, carry, doubtful
+from .common import read_checks, carry, doubtful, eligible
 
 def frozen_hours(busy, cap, high):
     """Chuỗi dài nhất (giờ) mà số trụ bận giữ nguyên một số và từ mức bận cao. Xét trên mốc 5 phút; ô thiếu hoặc mốc lỗi làm ngắt chuỗi."""
@@ -35,14 +35,6 @@ def label_month(d, m, cfg, verified=None):
         lab.append(L); grp.append(g); why.append(w); ver.append(verified.get(r.station_id, 'chua_xac_minh' if L == 'can_kiem_tra' else 'chua_can'))
     T['label'], T['check_group'], T['reason'], T['verified'] = lab, grp, why, ver
     return T
-
-def eligible(T, cfg, typ=None, busy_days=None):
-    """Trạm được xét thêm trụ. busy_days: số ngày bận cao sau khi xét điều phối của một kịch bản (mặc định: chưa điều phối).
-    Trạm đã sửa thì tháng có lỗi không được dùng làm bằng chứng nhu cầu. Trạm được xét lại khi một tháng sau đó không còn bị gắn cờ."""
-    bd = T.busy_days if busy_days is None else busy_days
-    clear = ~T.verified.isin(OPEN + ('da_sua',)) & ((T.label == 'ban_cao_lap_lai') | ((T.label == 'can_kiem_tra') & (T.verified == 'binh_thuong')))
-    e = clear & (T.type != 'mixed') & (T.capacity >= cfg['min_piles']) & (T.coverage >= cfg['survey_coverage']) & (bd >= cfg['repeat_days'])
-    return e & (T.type == typ) if typ else e
 
 def block(d, LAB):
     """BR-06: trong tháng m, bỏ trạm còn nghi vấn theo nhãn của tháng TRƯỚC khỏi danh sách trạm nhận. Không dùng nhãn của chính tháng m vì lúc gợi ý chưa có."""

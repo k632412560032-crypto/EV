@@ -22,7 +22,11 @@ python chay.py m5                      # thay m5 bằng phần của bạn. Lúc
 | `mau/` | Dữ liệu giả, có sẵn đầu vào và đáp án của mọi phần | Không ai |
 | `ca_kho/` | Đáp án của các tình huống lạ: thiếu dữ liệu giữa chừng, hai trạm bằng nhau, phiếu cũ còn mở. `chay.py` tự chạy thêm, không cần làm gì | Không ai |
 | `mau_goc/` | Dữ liệu gốc giả, để thử M1 | Không ai |
-| `ra/`, `bang/` | Kết quả tự sinh, không đưa lên GitHub | Tự sinh |
+| `du_lieu_that/` | Bảng thật của 560 trạm, để chạy thử | Không ai |
+| `bang_nhom/`, `ket_qua/` | Kết quả chạy thử trên dữ liệu thật. Đẩy lên GitHub | Tự sinh |
+| `bang/` | Kết quả chính thức của lần chạy ghép. Người ghép đẩy lên | Tự sinh |
+| `ra/` | Kết quả trên dữ liệu mẫu, không đẩy lên | Tự sinh |
+| `.github/` | Để GitHub tự kiểm mỗi khi có người đẩy code | Không ai |
 
 ## Ai nhận gì, trả gì
 
@@ -46,6 +50,27 @@ Tên cột, kiểu dữ liệu và khoảng giá trị nằm trong `SCHEMA` ở 
 3. **Ô trống** là không có dữ liệu, không phải 0.
 4. **So với mốc số** luôn chừa 1e-9, ví dụ `busy >= 0.8 * cap - 1e-9`.
 5. **Hai bảng dài** `panel_5min` và `forecast` trong code ở dạng rộng (`Wide`): `vao['panel_5min'].cut('busy', '2022-12')` trả về bảng có hàng là thời gian, cột là mã trạm.
+
+## Chạy dữ liệu thật và chuyển kết quả cho người sau
+
+Thư mục `du_lieu_that/` có sẵn bảng thật của 560 trạm. Khi phần của bạn đã ĐẠT trên dữ liệu mẫu:
+
+```bash
+python chay.py m5 --that                                      # đầu vào là bảng có sẵn, không phải chờ ai
+python chay.py m5 --noi                                       # đầu vào là bảng các bạn khác đã đẩy lên, nếu có
+python chay.py m1 --that --goc "D:/.../UrbanEVDataset"        # riêng M1 cần dữ liệu gốc
+```
+
+Lệnh ghi hai thứ, đẩy cả hai lên GitHub cùng code:
+
+| Chỗ | Là gì |
+|---|---|
+| `bang_nhom/` | Bảng bạn chạy ra. Người làm phần sau kéo về rồi chạy `--noi` là dùng được |
+| `ket_qua/m5.md` | Tóm tắt: số chính, chỗ lệch so với bản đối chiếu. Bạn viết thêm nhận xét ở cuối |
+
+M3 không so từng số. Nhìn điểm dự báo ở nhóm "trạm được xét", phải cao hơn dòng "đoán giữ nguyên".
+
+Các bảng này là dữ liệu thật, nên repo nhóm phải để Private. Bộ UrbanEV gốc khoảng 2,3 GB thì để trên Drive, không đưa lên GitHub.
 
 ## Ghép và chạy thật
 

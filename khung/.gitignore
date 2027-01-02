@@ -1,6 +1,8 @@
 ra/
-bang/
 __pycache__/
 *.pyc
 .venv/
 .ipynb_checkpoints/
+*.zip
+# Dữ liệu UrbanEV gốc không đưa lên GitHub, quá nặng
+UrbanEVDataset/

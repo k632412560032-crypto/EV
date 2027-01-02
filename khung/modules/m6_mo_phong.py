@@ -8,12 +8,12 @@ LUẬT MỘT LƯỢT KHÁCH, cả hai phần dùng CHUNG một hàm mô phỏng
 3. Chọn trạm B lúc u bằng recommend_station, với tải ĐÃ cộng các lượt chuyển trước đó. Giữ một suất trọn vẹn (Quota).
 4. Từ t tới t + thời gian chiếm trụ (cắt ở cuối tháng): mỗi mốc trừ ở A min(tải còn lại của A, tỷ lệ đồng ý), cộng đúng lượng đó vào B. Mốc nào A HOẶC B thiếu dữ liệu thì không chuyển.
 5. Các lượt xử lý theo thời gian, cùng mốc thì theo thứ tự trạm trong stations. Mỗi loại sạc mô phỏng riêng.
-- Trạm nguồn: như M5. Trạm còn nghi vấn theo nhãn tháng TRƯỚC không được nhận khách: doubtful(nhãn).
+- Trạm nguồn: duoc_xet(nhãn tháng lập kế hoạch, stations, cfg, loại sạc). M6b đo ở tháng sau nhưng vẫn giữ danh sách này. Trạm còn nghi vấn theo nhãn tháng TRƯỚC không được nhận khách: doubtful(nhãn).
 - load_after: trung bình giờ sau khi chuyển, mọi trạm nguồn và mọi trạm có tải thay đổi ở ít nhất một kịch bản. S00 là tải gốc.
 - sim_result: ba metric. giam_... = % trụ-giờ vượt 80% giảm ở trạm nguồn so với P0. giam_rong_... = đã trừ quá tải mới ở các trạm khác cùng loại. luot_ung_vien = số lượt.
-- P2 dùng allocation của S00. P3 dùng allocation của đúng kịch bản và chạy LẠI gợi ý với số trụ mới. Cả hai lấy method toi_uu. Mẫu số luôn là P0.
+- P2 dùng allocation của S00. P3 dùng allocation của đúng kịch bản và chạy LẠI gợi ý với số trụ mới. Cả hai lấy method toi_uu. Mẫu số luôn là P0, bằng 0 thì ghi 0.
 
-Dùng lại, KHÔNG viết lại: dung_chung/common.py (kịch bản, tính giờ, trụ-giờ vượt 80%, trần thêm trụ, phiếu, trạm còn nghi vấn) và dung_chung/suggest.py (chọn trạm B, giữ suất, quyết định lời khuyên).
+Dùng lại, KHÔNG viết lại: dung_chung/common.py (kịch bản, tính giờ, trụ-giờ vượt 80%, trần thêm trụ, phiếu, trạm được xét, trạm còn nghi vấn) và dung_chung/suggest.py (chọn trạm B, giữ suất, quyết định lời khuyên).
 Mọi mốc số lấy từ cfg, không gõ số vào code. Kỳ chạy lấy từ cfg['ky'] (xem ky_mau.yaml), không gõ tháng.
 Xong thì chạy:  python chay.py m6a  và  python chay.py m6b   và sửa tới khi hiện chữ ĐẠT."""
 from dung_chung.common import *

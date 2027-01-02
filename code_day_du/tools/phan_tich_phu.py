@@ -30,5 +30,5 @@ def main():
     k = ['eval_month', 'type', 'scenario_id', 'plan', 'k_total', 'metric']; z = tb.sim_result(pd.read_csv(O / 'kich_ban.csv')).merge(pd.read_csv(B / 'sim_result.csv'), on=k, how='outer', suffixes=('', '_bang')); lech = ~np.isclose(z.value, z.value_bang, atol=.05); print(f'so với sim_result: {len(z)} dòng,', 'khớp hết' if not lech.any() else f'LỆCH {lech.sum()} dòng. Ví dụ {z[lech].iloc[0].to_dict()}')
     for n in ('loi_khuyen', 'nhieu_khach'): shutil.copy(B / f'{n}.csv', Path(TMP))
     for f in O.glob('*.csv'): shutil.copy(f, TMP)
-    pd.read_csv(B / 'k_curve.csv').rename(columns={'k_total': 'k'}).to_csv(Path(TMP) / 'chia_tru_vong.csv', index=False); report.main(Path(TMP), O); shutil.copy(Path(TMP) / 'tong_hop_outcome.csv', O); shutil.rmtree(TMP); print(f'xong sau {time.time() - t0:.0f} giây. Kết quả ở {O}'); return int(lech.any())
+    pd.read_csv(B / 'k_curve.csv').rename(columns={'k_total': 'k'}).to_csv(Path(TMP) / 'chia_tru_vong.csv', index=False); report.main(Path(TMP), O, cfg['p_advise']); shutil.copy(Path(TMP) / 'tong_hop_outcome.csv', O); shutil.rmtree(TMP); print(f'xong sau {time.time() - t0:.0f} giây. Kết quả ở {O}'); return int(lech.any())
 if __name__ == '__main__': sys.exit(main())

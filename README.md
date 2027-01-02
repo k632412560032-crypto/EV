@@ -10,7 +10,7 @@ Hệ thống giúp quản lý trạm sạc chọn cách xử lý cho từng tr�
 | [`code_day_du/`](code_day_du) | Code đã viết xong mọi phần, dùng để so khi kết quả bị lệch hoặc thay phần không kịp | Nhóm trưởng |
 | [`ban_cu/`](ban_cu) | Kết quả và hình của lần chạy cũ, 681 trạm. **Không lấy số ở đây** | Không cần mở |
 
-`ev_khung.zip` gửi cho nhóm chính là thư mục `khung/`.
+`ev_khung.zip` gửi cho nhóm là thư mục `khung/`, kèm thêm `du_lieu_that/`: bảng thật của 560 trạm để chạy thử. Repo này công khai nên không để thư mục đó ở đây.
 
 ## Hai thư mục khớp nhau thế nào?
 
@@ -27,7 +27,7 @@ Hệ thống giúp quản lý trạm sạc chọn cách xử lý cho từng tr�
 | EDA | `khung/eda.ipynb` | chưa có | |
 | App | `khung/app.py` | chưa có | |
 
-Chỉ `khung/` có: dữ liệu mẫu (`mau/`, `mau_goc/`), tình huống khó (`ca_kho/`), lệnh kiểm tra (`chay.py`). Chỉ `code_day_du/` có: test (`tests/`), công cụ của nhóm trưởng (`tools/`, `tao_mau.py`), đường chạy cũ để dò lỗi (`run_all.py`).
+Chỉ `khung/` có: dữ liệu mẫu (`mau/`, `mau_goc/`), tình huống khó (`ca_kho/`), lệnh chạy và kiểm tra (`chay.py`). Chỉ `code_day_du/` có: test (`tests/`), công cụ của nhóm trưởng (`tools/`, `tao_mau.py`), đường chạy cũ để dò lỗi (`run_all.py`).
 
 ## Tài liệu
 
