@@ -12,18 +12,22 @@ Hệ thống giúp quản lý trạm sạc chọn cách xử lý cho từng tr�
 
 `ev_khung.zip` gửi cho nhóm chính là thư mục `khung/`.
 
-## Mỗi phần nằm ở đâu?
+## Hai thư mục khớp nhau thế nào?
 
-| Phần | Nhóm code vào | Code đầy đủ để so |
-|---|---|---|
-| EDA | `khung/eda.ipynb` | không có |
-| M1 Làm sạch dữ liệu | `khung/modules/m1_du_lieu.py` | `code_day_du/evchargeflow/data.py` |
-| M2 Nhãn trạm | `khung/modules/m2_nhan_tram.py` | `code_day_du/evchargeflow/diagnose.py` |
-| M3 Dự báo | `khung/modules/m3_du_bao.py` | `code_day_du/evchargeflow/forecast.py` |
-| M4 Gợi ý trạm | `khung/modules/m4_goi_y.py` | `code_day_du/evchargeflow/suggest.py` |
-| M5 Chia trụ | `khung/modules/m5_chia_tru.py` | `code_day_du/evchargeflow/optimize.py` |
-| M6 Mô phỏng | `khung/modules/m6_mo_phong.py` | `code_day_du/evchargeflow/simulate.py` |
-| App | `khung/app.py` | chưa có |
+`khung/modules/` là đề, `code_day_du/doi_chieu/` là lời giải. Tên file giống hệt nhau, nhận và trả cùng một loại bảng. File lời giải ngắn vì phần tính toán chính nằm trong `code_day_du/evchargeflow/`.
+
+| Phần | Đề: `khung/modules/` | Lời giải: `code_day_du/doi_chieu/` | Phần tính chính: `code_day_du/evchargeflow/` |
+|---|---|---|---|
+| M1 Làm sạch dữ liệu | `m1_du_lieu.py` | `m1_du_lieu.py` | `data.py` |
+| M2 Nhãn trạm | `m2_nhan_tram.py` | `m2_nhan_tram.py` | `diagnose.py` |
+| M3 Dự báo | `m3_du_bao.py` | `m3_du_bao.py` | `forecast.py` |
+| M4 Gợi ý trạm | `m4_goi_y.py` | `m4_goi_y.py` | `suggest.py` và `evaluate.py` |
+| M5 Chia trụ | `m5_chia_tru.py` | `m5_chia_tru.py` | `optimize.py` và `actions.py` |
+| M6 Mô phỏng | `m6_mo_phong.py` | `m6_mo_phong.py` | `simulate.py` |
+| EDA | `khung/eda.ipynb` | chưa có | |
+| App | `khung/app.py` | chưa có | |
+
+Chỉ `khung/` có: dữ liệu mẫu (`mau/`, `mau_goc/`), tình huống khó (`ca_kho/`), lệnh kiểm tra (`chay.py`). Chỉ `code_day_du/` có: test (`tests/`), công cụ của nhóm trưởng (`tools/`, `tao_mau.py`), đường chạy cũ để dò lỗi (`run_all.py`).
 
 ## Tài liệu
 
