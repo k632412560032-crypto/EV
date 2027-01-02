@@ -19,6 +19,7 @@ def fit_predict(d, m, train_st, pred_st, cfg):
     a = data.TIME.searchsorted(M - pd.DateOffset(months=2)); a0 = max(0, a - back); F, y = features(d, train_st, L, a0, s.start)       # y của 30 phút cuối bị bỏ nên không chạm vào tháng m
     t = np.arange(a0, s.start); tr = (t >= a) & (t < s.start - L) & (data.TIME[t].minute % 15 == 0); A = pd.DataFrame({k: v[tr].ravel() for k, v in F.items()}); y = y[tr].ravel(); ok = ~np.isnan(y) & A.now.notna().values
     md = lgb.LGBMClassifier(n_estimators=200, num_leaves=15, learning_rate=.05, min_child_samples=100, n_jobs=2, verbose=-1, random_state=0, deterministic=True, force_row_wise=True).fit(A[ok], y[ok]); del F, A
-    b0 = s.start - back - 288 * 60 if s.start > back + 288 * 60 else 0; G, _ = features(d, pred_st, L, b0, s.stop); k0 = s.start - b0      # lùi thêm 60 ngày để đếm số phút đã kín
-    B = pd.DataFrame({k: v[k0:].ravel() for k, v in G.items()}); p = md.predict_proba(B)[:, 1]; p[B.now.isna()] = np.nan
-    return p.reshape(-1, len(pred_st)), G['run'][k0:]
+    b0 = s.start - back - 288 * 60 if s.start > back + 288 * 60 else 0; k0 = s.start - b0; Ps, Rs = [], []      # lùi thêm 60 ngày để đếm số phút đã kín
+    for st in np.array_split(pred_st, len(pred_st) // 150 + 1):                # chia nhóm trạm cho đỡ tốn bộ nhớ, không đổi kết quả
+        G, _ = features(d, st, L, b0, s.stop); B = pd.DataFrame({k: v[k0:].ravel() for k, v in G.items()}); p = md.predict_proba(B)[:, 1]; p[B.now.isna()] = np.nan; Ps.append(p.reshape(-1, len(st))); Rs.append(G['run'][k0:])
+    return np.hstack(Ps), np.hstack(Rs)

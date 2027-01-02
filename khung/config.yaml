@@ -1,0 +1,31 @@
+# Căn cứ của từng mốc nằm ở đặc tả mục 8.2. Không mốc nào là chuẩn ngành. Doanh nghiệp chỉnh ở đây rồi chạy lại.
+min_piles: 5            # chỉ xét trạm từ 5 trụ
+high_busy: 0.80         # giờ bận cao: số trụ bận trung bình từ 80% số trụ
+low_charge: 0.50        # bận mà ít sạc: dưới 50% số trụ bận đang sạc (ước tính)
+almost_none: 0.05       # nhóm con "gần như không sạc": cả tháng dưới 5%
+repeat_days: 8          # lặp lại: từ 8 ngày trong tháng
+frozen_h: 24            # số trụ bận giữ nguyên liên tục từ 24 giờ, khi bận từ 80%
+min_coverage: 0.50      # đủ dữ liệu để gán nhãn
+survey_coverage: 0.90   # đủ dữ liệu để đề xuất khảo sát thêm trụ
+hour_gap: 0.50          # giờ nào trong ngày có dữ liệu dưới 50% số ngày thì coi là thiếu có chu kỳ
+charging_tol: 0.01      # số trụ đang sạc lớn hơn số trụ bận quá mức này là bản ghi bất nhất
+valid_marks: 9          # một giờ cần ít nhất 9 trong 12 mốc 5 phút
+receiver_cap: 0.75      # trạm nhận không quá 75% sau khi nhận
+radius_km: 2.0
+radius_grid: [0.3, 0.5, 1.0, 2.0]   # bảng khả năng thay thế, phải có radius_km
+travel_min: 30          # khách đến sau 30 phút, cũng là thời hạn của suất đề xuất
+p_advise: 0.60          # từ mức này mới khuyên đổi trạm. Phải bằng mức chọn được từ tháng chọn ngưỡng, run_all.py tự kiểm
+advise_grid: [0.5, 0.6, 0.7, 0.8]   # các mức được thử
+p_warn: 0.50            # từ mức này hiện nguy cơ khi trạm còn chỗ
+keep_goal: 0.90         # mục tiêu quản trị: giữ ít nhất 90% lời khuyên phù hợp
+goal_grid: [0.85, 0.90, 0.95]       # bảng cho quản lý so mức chấp nhận bỏ sót, phải có keep_goal
+max_add_share: 0.50     # mỗi trạm thêm tối đa 50% số trụ, làm tròn xuống
+k_default: 10           # số trụ dùng cho bảng ổn định và bảng hành động
+k_grid: [5, 10, 15, 20] # các mức K tính sẵn cho trang 3, phải có k_default
+k_curve_max: 20         # đường cong số trụ từ 0 đến mức này
+max_arrivals: 0         # giới hạn lượt ứng viên mỗi mốc 5 phút ở một trạm, 0 là không giới hạn. Chỉ dùng để thử độ nhạy
+accept_rates: [0.15, 0.30, 0.50]
+stay_h: {slow: [2, 4, 8], fast: [0.5, 1, 2]}
+drop_ranges:            # khoảng thời gian lỗi cả mạng, bỏ khỏi mọi phép tính
+  - ['2022-12-09 09:30', '2022-12-09 14:00']
+case_study: [1392, 2275, 2446, 2449, 2646, 2652]   # chỉ để vẽ hình EDA, không dùng trong luật

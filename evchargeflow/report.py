@@ -1,7 +1,7 @@
 """Vẽ hình và lập bảng tổng hợp outcome từ ket_qua/*.csv. Chạy: python -m evchargeflow.report"""
 import pandas as pd, matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 from matplotlib.colors import LinearSegmentedColormap
-from . import ROOT
+from . import ROOT, load_config
 K = ROOT / 'ket_qua'; H = ROOT / 'hinh'; INK, SUB, BLUE, ORANGE = '#191919', '#666666', '#257de0', '#f47230'
 plt.rcParams.update({'font.family': 'DejaVu Sans', 'font.size': 9, 'text.color': INK, 'axes.edgecolor': '#d9d9d9', 'axes.labelcolor': SUB, 'xtick.color': SUB, 'ytick.color': SUB, 'axes.spines.top': False, 'axes.spines.right': False, 'figure.dpi': 200})
 rd = lambda f: pd.read_csv(K / f'{f}.csv'); MON = lambda m: f'{int(m[5:])}/{m[:4]}'
@@ -33,11 +33,11 @@ def screening():
 
 def outcomes():
     """Mỗi dòng là một outcome, kèm mức bằng chứng. Số lấy thẳng từ các bảng kết quả."""
-    n = lambda v, k=1: f'{v:.{k}f}'.replace('.', ','); T, A, V, S, R, X = (rd(f) for f in ('eda_top_n', 'loi_khuyen', 'chia_tru_vong', 'eda_sang_loc', 'kich_ban', 'nhieu_khach')); ms = sorted(A.month.unique()); last = ms[-1]; ml = ', '.join(str(int(m[5:])) for m in ms); L = 'Lịch sử'; M = 'Mô phỏng'; out = []
+    n = lambda v, k=1: f'{v:.{k}f}'.replace('.', ','); T, A, V, S, R, X = (rd(f) for f in ('eda_top_n', 'loi_khuyen', 'chia_tru_vong', 'eda_sang_loc', 'kich_ban', 'nhieu_khach')); A = A[A.role == 'danh_gia']; th = load_config()['p_advise']; ms = sorted(A.month.unique()); last = ms[-1]; ml = ', '.join(str(int(m[5:])) for m in ms); L = 'Lịch sử'; M = 'Mô phỏng'; out = []
     t = T[(T.type == 'slow') & (T.top_n == 10)]; out.append(('Kiểm tra', 'Trạm cần kiểm tra trong 10 trạm sạc chậm bận nhất, từng tháng', ', '.join(map(str, t.flagged)), L))
     for ty, nm in (('slow', 'Sạc chậm'), ('fast', 'Sạc nhanh')):
-        a = A[(A.type == ty) & (A.scope == 'tram_xet_mo_rong') & (A.rule == 'Forecasting') & (A.threshold == .6)].set_index('month')
-        for c, z in (('keep_right_pct', 'giữ lời khuyên phù hợp'), ('cut_excess_pct', 'bớt lời khuyên thừa')): out.append(('Forecasting', f'{nm}, ngưỡng 60%: {z}, tháng {ml}', ' / '.join((n(a[c][m]) + '%') if m in a.index and a['right'][m] else 'quá ít lượt' for m in ms), L))
+        a = A[(A.type == ty) & (A.scope == 'tram_xet_mo_rong') & ((A.rule == 'Forecasting') & (A.threshold == th) if th else A.rule == 'R1_cu_kin_la_khuyen')].set_index('month')
+        for c, z in (('keep_right_pct', 'giữ lời khuyên phù hợp'), ('cut_excess_pct', 'bớt lời khuyên thừa')): out.append(('Forecasting', f'{nm}, ngưỡng {th:.0%}: {z}, tháng {ml}', ' / '.join((n(a[c][m]) + '%') if m in a.index and a['right'][m] else 'quá ít lượt' for m in ms), L))
     x = X[(X.guests_per_station == 5) & (X.month == last)].set_index('method').arrive_with_space_pct; out.append(('Điều phối', '5 khách cùng lúc ở mỗi trạm: đến nơi còn chỗ, gần nhất / không trừ suất / có trừ suất', ' / '.join(n(x[k]) + '%' for k in ('gan_nhat', 'xep_hang_khong_tru', 'xep_hang_co_tru')), M))
     for ty, nm in (('slow', 'Sạc chậm'), ('fast', 'Sạc nhanh')):
         v = V[(V.type == ty) & (V.k == 10)].pivot(index='eval_month', columns='method', values='cut_pct'); c = ['ban_nhat', 'hay_ban_nhat', 'toi_uu']

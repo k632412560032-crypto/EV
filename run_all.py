@@ -14,7 +14,7 @@ d = LAB = None
 def init():
     global d, LAB
     if d is not None: return                                       # Linux, macOS: tiến trình con dùng chung bộ nhớ
-    d = data.load(SRC, CFG, CACHE); done = diagnose.read_checks(ROOT / 'data/phieu_kiem_tra.csv'); LAB = {m: diagnose.label_month(d, m, CFG, done.get(m)) for m in data.MONTHS}
+    d = data.load(SRC, CFG, CACHE); done = diagnose.read_checks(ROOT / 'data/phieu_kiem_tra.csv'); done = diagnose.carry(done, data.MONTHS); LAB = {m: diagnose.label_month(d, m, CFG, done[m]) for m in data.MONTHS}; diagnose.block(d, LAB)
 def pairs(): return list(zip(data.MONTHS, data.MONTHS[1:]))[-2:]          # hai kỳ cuối có đủ dự báo cho cả tháng lập kế hoạch và tháng đo
 def both(T): return ev.pos(d, T, diagnose.eligible(T, CFG))
 
@@ -50,18 +50,21 @@ def job_rounds(t):
     return dict(chia_tru_vong=R, chia_tru_tram=X, do_nhay_chia_tru=D, doi_chieu_milp=M)
 
 def prob(m):
-    """Model của tháng m học trên các trạm đủ điều kiện ở tháng trước. Dự báo cho mọi trạm một loại trụ, từ 5 trụ, có ngày bận cao."""
-    prev = data.MONTHS[data.MONTHS.index(m) - 1]; tr = both(LAB[prev]); T = LAB[m]; U = [k for k in range(len(d.cap)) if d.typ[k] != 'mixed' and d.cap[k] >= CFG['min_piles'] and (T.busy_days[k] > 0 or LAB[prev].busy_days[k] > 0)]
+    """Model của tháng m học trên các trạm đủ điều kiện ở tháng trước. Dự báo cho mọi trạm một loại trụ, từ 5 trụ. Không dùng nhãn của tháng m để chọn trạm."""
+    prev = data.MONTHS[data.MONTHS.index(m) - 1]; tr = both(LAB[prev]); U = [k for k in range(len(d.cap)) if d.typ[k] != 'mixed' and d.cap[k] >= CFG['min_piles']]
     p, run = fit_predict(d, m, tr, U, CFG); np.savez(f'{CACHE}/p_{m}.npz', st=U, p=p.astype('float32'), run=run.astype('float32')); return {}
 def getp(m):
-    z = np.load(f'{CACHE}/p_{m}.npz'); p, r = z['p'].astype(float), z['run']; return {k: p[:, n] for n, k in enumerate(z['st'])}, {k: r[:, n] for n, k in enumerate(z['st'])}
+    z = np.load(f'{CACHE}/p_{m}.npz'); p, r = z['p'].astype(float).round(4), z['run']; return {k: p[:, n] for n, k in enumerate(z['st'])}, {k: r[:, n] for n, k in enumerate(z['st'])}
 
+def job_pick(m):
+    """Tháng chọn ngưỡng: tháng đầu tiên có đủ hai tháng để học. Chọn trên trạm sạc chậm được xét, cho từng mục tiêu trong goal_grid."""
+    T = LAB[data.MONTHS[data.MONTHS.index(m) - 1]]; P, run = getp(m); A, _ = ev.advice_moments(d, m, ev.pos(d, T, diagnose.eligible(T, CFG, 'slow')), P, run, CFG)
+    return ev.pick_table(A, m, CFG)
 def job_advice(a):
-    m, t = a; prev = data.MONTHS[data.MONTHS.index(m) - 1]; P, run = getp(m); T = LAB[prev]; S = ev.pos(d, T, diagnose.eligible(T, CFG, t)); out = dict(loi_khuyen=[], co_noi_nhan=[], canh_bao_con_cho=[], tran_tram_nhan=[])
-    few = ev.pos(d, T, (T.type == t) & (T.capacity >= CFG['min_piles']) & (T.label == 'theo_doi') & (T.coverage >= CFG['survey_coverage'])); tag = dict(month=m, type=t)
-    for nm, Z in (('tram_xet_mo_rong', S), ('tram_theo_doi', few)):
-        A, c = ev.advice_moments(d, m, Z, P, run, CFG); out['co_noi_nhan'].append(dict(**tag, scope=nm, stations=len(Z), **c, available_pct=round(100 * c['available'] / max(c['full'], 1), 1), unknown_pct=round(100 * c['unknown'] / max(c['full'], 1), 1)))
-        if len(A): out['loi_khuyen'] += [dict(**tag, scope=nm, **r) for r in ev.policies_quality(A, CFG)]
+    m, minutes = a; P, run = getp(m); role = 'chon_nguong' if m == data.MONTHS[2] else 'danh_gia'; R, N = ev.advice_table(d, LAB, m, P, run, CFG, minutes, role)
+    return dict(loi_khuyen=R) if role == 'chon_nguong' else dict(loi_khuyen=R, co_noi_nhan=N)
+def job_free(a):
+    m, t = a; T = LAB[data.MONTHS[data.MONTHS.index(m) - 1]]; P, run = getp(m); S = ev.pos(d, T, diagnose.eligible(T, CFG, t)); tag = dict(month=m, type=t); out = dict(canh_bao_con_cho=[], tran_tram_nhan=[])
     out['canh_bao_con_cho'].append(dict(**tag, stations=len(S), **ev.risk_when_free(d, m, S, P, CFG)))
     for v in (.7, .75, .8):
         A, c = ev.advice_moments(d, m, S, P, run, CFG | dict(receiver_cap=v)); out['tran_tram_nhan'].append(dict(**tag, receiver_cap=v, available_pct=round(100 * c['available'] / max(c['full'], 1), 1), median_km=round(A.km.median(), 2) if len(A) else None, pricier_pct=round(100 * A.pricier.mean(), 1) if len(A) else None))
@@ -86,8 +89,10 @@ if __name__ == '__main__':
     t0 = time.time(); OUT.mkdir(exist_ok=True); init(); res = {}                    # nạp một lần để tạo file đệm
     fork = 'fork' in mp.get_all_start_methods(); ctx = mp.get_context('fork' if fork else 'spawn')   # Windows: mỗi tiến trình nạp riêng nên chỉ dùng 2
     with ProcessPoolExecutor(4 if fork else 2, initializer=init, mp_context=ctx) as ex:
-        list(ex.map(prob, data.MONTHS[3:])); print('dự báo', round(time.time() - t0), 's', flush=True)
-        fs = [ex.submit(job_scen, (l, m, t)) for l, m in pairs()[::-1] for t in ('slow', 'fast')] + [ex.submit(job_arrivals, (l, m, t)) for l, m in pairs() for t in ('slow', 'fast')] + [ex.submit(job_radius, m) for m in data.MONTHS] + [ex.submit(job_rounds, t) for t in ('slow', 'fast')] + [ex.submit(job_advice, (m, t)) for m in data.MONTHS[3:] for t in ('slow', 'fast')] + [ex.submit(job_eda, 0)] + [ex.submit(job_crowd, m) for m in data.MONTHS[4:]]
+        list(ex.map(prob, data.MONTHS[2:])); G = ex.submit(job_pick, data.MONTHS[2]).result(); pd.DataFrame(G).to_csv(OUT / 'chon_nguong.csv', index=False); use = next(g for g in G if g['in_use'])
+        if use['p_advise'] != CFG['p_advise']: sys.exit(f"DỪNG: tháng {data.MONTHS[2]} chọn mức khuyên đổi {use['p_advise']}, config đang là {CFG['p_advise']}. Sửa p_advise trong config.yaml thành {use['p_advise']} rồi chạy lại. Không chọn lại bằng các tháng đánh giá.")
+        minutes = use['minutes_full']; print('dự báo', round(time.time() - t0), 's', flush=True)
+        fs = [ex.submit(job_scen, (l, m, t)) for l, m in pairs()[::-1] for t in ('slow', 'fast')] + [ex.submit(job_arrivals, (l, m, t)) for l, m in pairs() for t in ('slow', 'fast')] + [ex.submit(job_radius, m) for m in data.MONTHS] + [ex.submit(job_rounds, t) for t in ('slow', 'fast')] + [ex.submit(job_advice, (m, minutes)) for m in data.MONTHS[2:]] + [ex.submit(job_free, (m, t)) for m in data.MONTHS[3:] for t in ('slow', 'fast')] + [ex.submit(job_eda, 0)] + [ex.submit(job_crowd, m) for m in data.MONTHS[4:]]
         for f in fs:
             for k, v in f.result().items(): res.setdefault(k, []).append(v if isinstance(v, pd.DataFrame) else pd.DataFrame(v))
     for k, v in res.items(): pd.concat([x for x in v if len(x)], ignore_index=True).to_csv(OUT / f'{k}.csv', index=False)

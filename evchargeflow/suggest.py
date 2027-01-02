@@ -2,7 +2,7 @@
 import numpy as np
 
 def decide_action(full_now, p_full, cfg):
-    """Chưa có dự báo (p trống) thì quay về cách đơn giản: đang kín là khuyên."""
+    """Luật dự phòng: trạm đang kín mà không có dự báo (p trống) thì dùng R1, tức là khuyên đổi, và app ghi rõ là chưa có dự báo."""
     if full_now: return 'khuyen_doi' if np.isnan(p_full) or p_full >= cfg['p_advise'] else 'co_the_co_cho'
     return 'hien_nguy_co' if p_full >= cfg['p_warn'] else 'binh_thuong'
 

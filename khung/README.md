@@ -1,0 +1,57 @@
+# Bộ khung EV ChargeFlow
+
+Khung này cố định luật, tham số và các bảng bàn giao, để mỗi người code một phần cùng lúc mà ghép lại vẫn khớp.
+
+Mới bắt đầu thì đọc [hướng dẫn triển khai](https://claude.ai/artifact/P8Q3tAv83Zf7XCwBWhCBzN): đọc đặc tả thế nào, dùng GitHub ra sao, làm từng phần với AI.
+
+## Cài và thử
+
+```bash
+pip install -r requirements.txt        # Python từ 3.12
+python chay.py m5                      # thay m5 bằng phần của bạn. Lúc đầu sẽ báo "chưa làm"
+```
+
+## Trong khung có gì
+
+| Chỗ | Là gì | Ai được sửa |
+|---|---|---|
+| `modules/m?_....py` | Phần của từng người. Đầu file ghi sẵn nhận gì, trả gì, luật nào | Người phụ trách |
+| `app.py` | App Streamlit, đọc bảng trong `mau/`, sau đổi sang `bang/` | Người làm app |
+| `dung_chung/`, `config.yaml`, `ky_mau.yaml`, `chay.py` | Hàm, tham số, định dạng bảng, lệnh kiểm tra dùng chung | Chỉ nhóm trưởng |
+| `mau/` | Dữ liệu giả, có sẵn đầu vào và đáp án của mọi phần | Không ai |
+| `mau_goc/` | Dữ liệu gốc giả, để thử M1 | Không ai |
+| `ra/`, `bang/` | Kết quả tự sinh, không đưa lên GitHub | Tự sinh |
+
+## Ai nhận gì, trả gì
+
+| Phần | Nhận | Trả |
+|---|---|---|
+| M1 | dữ liệu gốc | `stations`, `neighbors`, `panel_5min`, `panel_hourly` |
+| M2 | `stations`, `panel_5min`, `panel_hourly`, phiếu kiểm tra | `labels_monthly` |
+| M3 | `stations`, `panel_5min`, `labels_monthly` | `forecast` |
+| M4 | `stations`, `neighbors`, `panel_5min`, `labels_monthly`, `forecast` | `chon_nguong`, `loi_khuyen`, `suggestions`, `alt_radius`, `nhieu_khach` |
+| M6a | `stations`, `neighbors`, `panel_5min`, `labels_monthly`, `forecast`, `scenarios` | `load_after` |
+| M5 | `stations`, `panel_hourly`, `labels_monthly`, `load_after`, `alt_radius`, `scenarios` | `shortlist`, `allocation`, `stability`, `k_curve`, `actions` |
+| M6b | như M6a, thêm `allocation` | `sim_result` |
+| App | mọi bảng, trừ `panel_5min` và `forecast` | ba trang |
+
+Tên cột, kiểu dữ liệu và khoảng giá trị nằm trong `SCHEMA` ở `dung_chung/contract.py`.
+
+## Năm quy ước
+
+1. **Đơn vị.** Cột tên `..._pct`, `sim_result.value` của hai mức giảm và `cut_pct` là %, từ 0 đến 100. Mọi tỷ lệ khác từ 0 đến 1. Khoảng cách là km. Giá theo đơn vị gốc của UrbanEV.
+2. **Thời gian.** Giờ 08:00 là 08:00 đến 08:59. Tháng ghi dạng `2022-12`. Nhãn để ra quyết định trong tháng là nhãn của tháng trước.
+3. **Ô trống** là không có dữ liệu, không phải 0.
+4. **So với mốc số** luôn chừa 1e-9, ví dụ `busy >= 0.8 * cap - 1e-9`.
+5. **Hai bảng dài** `panel_5min` và `forecast` trong code ở dạng rộng (`Wide`): `vao['panel_5min'].cut('busy', '2022-12')` trả về bảng có hàng là thời gian, cột là mã trạm.
+
+## Ghép và chạy thật
+
+Chỉ một người chạy, trên một máy, sau khi mọi phần đã ĐẠT:
+
+```bash
+python chay.py tat-ca --goc "D:/.../UrbanEVDataset"        # ghi vào bang/
+python chay.py tat-ca --goc "D:/.../UrbanEVDataset" --tu m4 # sửa từ M4 trở đi thì chạy tiếp từ M4
+```
+
+Nếu tháng 11 chọn mức khuyên đổi khác `p_advise`, lệnh sẽ dừng và báo. Nhóm trưởng sửa `config.yaml` rồi chạy lại từ `m4`. Số trong slide, báo cáo và app chỉ lấy từ `bang/` của lần chạy này.

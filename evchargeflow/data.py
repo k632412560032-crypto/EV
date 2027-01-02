@@ -4,6 +4,7 @@ from concurrent.futures import ThreadPoolExecutor
 from types import SimpleNamespace
 import numpy as np, pandas as pd
 from . import ROOT
+from .common import hourly
 
 TIME, MONTHS = None, None                                          # khung thời gian của dữ liệu đang nạp. Ở module khác luôn viết data.TIME, data.MONTHS
 
@@ -21,12 +22,6 @@ def bad_marks(cfg, drop_ranges=True):
 def clean_charging(busy, charging, tol):
     """Số trụ đang sạc không thể âm hay lớn hơn số trụ bận. Mốc như vậy là bản ghi bất nhất: bỏ khỏi chỉ số sạc, vẫn giữ số trụ bận."""
     with np.errstate(invalid='ignore'): return np.where((charging < -tol) | (charging > busy + tol), np.nan, charging)
-
-def hourly(x, valid_marks=9):
-    """Trung bình theo giờ của mảng (mốc 5 phút, trạm). Giờ thiếu quá nhiều mốc thì để trống."""
-    y = x.reshape(-1, 12, x.shape[1]); ok = ~np.isnan(y); n = ok.sum(1)
-    with np.errstate(invalid='ignore', divide='ignore'):
-        return np.where(n >= valid_marks, np.where(ok, y, 0).sum(1) / n, np.nan)
 
 def load(src, cfg, cache, drop_ranges=True):
     """Trả về mọi thứ các module sau cần. Mảng có chiều (thời gian, trạm), trạm theo thứ tự d.ids."""
@@ -55,6 +50,10 @@ def load(src, cfg, cache, drop_ranges=True):
         have = [j for j in r.index if j in pos]; nb[n] = (np.array([pos[j] for j in have], int), r[have].values / 1000); unloaded[n] = r[[j for j in r.index if j not in pos]].values / 1000
     return SimpleNamespace(ids=np.array(ids), pos=pos, cap=info.charge_count.values.astype(float), typ=typ, info=info, busy=busy, charging=charging, price=price,
                            h_busy=hourly(busy, cfg['valid_marks']), h_charge=hourly(charging, cfg['valid_marks']), hours=TIME[::12], nb=nb, unloaded=unloaded)
+
+def near(d, m):
+    """Trạm gần được phép nhận khách trong tháng m. diagnose.block() đã bỏ trạm còn nghi vấn; chưa gọi thì dùng mọi trạm gần."""
+    return getattr(d, 'near_by_month', {}).get(m, d.nb)
 
 def month(m, step=12):
     """Lát cắt của một tháng: step=12 cho mảng giờ, step=1 cho mảng 5 phút."""

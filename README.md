@@ -2,14 +2,17 @@
 
 Code chính thức của phần phân tích. Mọi số trong đặc tả, outline và slide lấy từ `ket_qua/`, không lấy từ nơi khác.
 
-> **Trạng thái 02/01/2027:** đặc tả, config và data contract đã khóa. `ket_qua/` và `hinh/` đang có là kết quả TẠM THỜI của bản code trước, chạy trên 681 trạm. Phải chạy lại trên đủ 1.682 trạm rồi mới đưa số lên slide. Bảng mới (`hanh_dong`, `ban_kinh`, `duong_cong_so_tru`, `loc_tram`, `do_nhay_luot`) chỉ có sau lần chạy đó.
+> **Trạng thái 02/01/2027:** đặc tả, config và data contract đã khóa. `ket_qua/` và `hinh/` đang có là kết quả TẠM THỜI của bản code trước, chạy trên 681 trạm. Phải chạy lại trên đủ 1.682 trạm rồi mới đưa số lên slide.
+
+Repo này là **bản đối chiếu**. Nhóm code từng phần trong bộ khung `khung/`, không sửa ở đây. Hướng dẫn cho nhóm: https://claude.ai/artifact/P8Q3tAv83Zf7XCwBWhCBzN
 
 ## Chạy
 
 ```bash
 pip install -r requirements.txt
 python run_all.py <thư mục UrbanEVDataset>                      # kết quả vào ket_qua/, hình vào hinh/, khoảng 1 đến 3 phút với 560 trạm, đủ trạm sẽ lâu hơn
-python xuat_bang.py <thư mục UrbanEVDataset> .dem bang          # các bảng đúng data contract cho app
+python khung/chay.py tat-ca --goc <thư mục UrbanEVDataset> --code doi_chieu --ra bang   # 19 bảng đúng data contract cho app
+python tools/dong_goi_khung.py ev_khung.zip                     # chép phần dùng chung và dữ liệu mẫu vào khung/, nén để gửi nhóm
 python tao_mau.py                                              # dữ liệu giả để dựng giao diện và test, vào mau/
 python -m evchargeflow.contract mau                            # kiểm tra định dạng và kiểm tra chéo các bảng
 python -m pytest -q                                            # test các luật nghiệp vụ
@@ -20,10 +23,10 @@ Cần Python từ 3.12. Dữ liệu UrbanEV không nằm trong repo. `<thư mụ
 ## Đổi tham số, cập nhật dữ liệu
 
 - Ngưỡng và giả định nằm hết trong `config.yaml`. Sửa xong chạy lại `run_all.py`.
-- Thêm tháng mới hoặc trạm mới: thêm file trạm theo đúng dạng gốc, thêm dòng trong `station_information.csv` và hàng, cột trong `station_distance.csv`, xóa thư mục đệm `.dem`, rồi chạy lại. Danh sách trạm và danh sách tháng tự lấy từ dữ liệu, không sửa code. Mọi file trạm phải cùng ngày đầu và ngày cuối, trạm mới thì để trống phần trước khi mở. Dự báo học trên hai tháng liền trước.
+- Thêm tháng mới hoặc trạm mới: thêm file trạm theo đúng dạng gốc, thêm dòng trong `station_information.csv` và hàng, cột trong `station_distance.csv`, xóa thư mục đệm `.dem`, rồi chạy lại. Danh sách trạm và danh sách tháng tự lấy từ dữ liệu, không sửa code. Mọi file trạm phải cùng ngày đầu và ngày cuối, trạm mới thì để trống phần trước khi mở. Dự báo học trên hai tháng liền trước. Tháng thứ ba của dữ liệu là tháng chọn ngưỡng: nếu nó chọn mức khác `p_advise`, `run_all.py` dừng và báo mức cần ghi vào `config.yaml`.
 - Đổi số trụ của một trạm: sửa `charge_count` trong `station_information.csv` rồi chạy lại. Trong một lần chạy, số trụ của mỗi trạm là cố định.
 - Khoảng thời gian lỗi cả mạng: thêm vào `drop_ranges` trong `config.yaml`.
-- Trạm đã xác minh xong: thêm dòng `tháng,mã trạm,kết quả` vào `data/phieu_kiem_tra.csv` (kết quả là `binh_thuong`, `da_sua`, `co_loi` hoặc `chua_ro`). Chỉ `binh_thuong` cho trạm được xét mở rộng lại ngay. Trạm `da_sua` phải chờ một tháng sau đó không còn bị gắn cờ.
+- Trạm đã xác minh xong: thêm dòng `tháng,mã trạm,kết quả` vào `data/phieu_kiem_tra.csv` (kết quả là `binh_thuong`, `da_sua`, `co_loi` hoặc `chua_ro`). Chỉ `binh_thuong` cho trạm được xét mở rộng lại ngay. Trạm `da_sua` phải chờ một tháng sau đó không còn bị gắn cờ. Phiếu `co_loi` và `chua_ro` giữ hiệu lực sang các tháng sau tới khi có dòng kết quả mới.
 
 ## File nào làm gì
 
@@ -37,8 +40,11 @@ Cần Python từ 3.12. Dữ liệu UrbanEV không nằm trong repo. `<thư mụ
 | `evchargeflow/actions.py` | Bảng khả năng thay thế theo bán kính (M4), bảng hành động (M5) | B, C |
 | `evchargeflow/simulate.py` | M6 mô phỏng, gọi lại đúng hàm gợi ý của M4 | C (code), D (kịch bản) |
 | `evchargeflow/evaluate.py`, `report.py` | Các phép đánh giá, hình, bảng tổng hợp | D |
-| `tools/kiem_ap_luc.py` | Kiểm áp lực còn lại có phụ thuộc tỷ lệ khách đồng ý không (đặc tả mục 4.4). Chạy sau `run_all.py` | D |
+| `tools/kiem_ap_luc.py` | Phân tích độ nhạy của áp lực còn lại theo tỷ lệ khách đồng ý (đặc tả mục 4.4). Chạy sau `run_all.py` | D |
 | `evchargeflow/contract.py`, `tables.py` | Data contract, kiểm tra chéo | A, mọi người dùng |
+| `evchargeflow/common.py` | Hàm dùng chung: kịch bản, tính giờ, phần vượt 80%, trần thêm trụ, phiếu | Nhóm trưởng |
+| `khung/` | Bộ khung gửi nhóm: file trống cho từng module, dữ liệu mẫu, lệnh kiểm tra | Nhóm trưởng |
+| `doi_chieu/` | Code đối chiếu viết theo đúng bảng bàn giao của khung | Nhóm trưởng |
 
 ## Ba mức bằng chứng
 
@@ -55,4 +61,8 @@ Cần Python từ 3.12. Dữ liệu UrbanEV không nằm trong repo. `<thư mụ
 - Khoảng cách giữa hai trạm là đường chim bay.
 - Mức giảm ở trạm nguồn (`cut`) và mức giảm ròng (`net`, đã trừ quá tải mới ở trạm nhận) là hai số khác nhau. Khi nói hiệu quả cả mạng thì dùng số ròng.
 - Sau khi thêm trụ, việc gợi ý được xét lại theo sức chứa mới, nhưng xác suất dự báo vẫn học trên sức chứa cũ.
-- Khi trạm nhận mất dữ liệu giữa chừng, phần tải đã chuyển không còn nhìn thấy. Kiểm tra chéo cho phép tối đa 1% tải đã chuyển.
+- Khách chỉ được chuyển ở những mốc mà cả hai trạm đều có dữ liệu. Tổng tải mốc 5 phút vì vậy giữ nguyên. Trung bình giờ có thể lệch nhẹ khi một trạm thiếu vài mốc trong giờ, kiểm tra chéo cho phép tối đa 1% tải đã chuyển.
+- Trạm bị gắn cờ tháng trước mà chưa xác minh, hoặc còn phiếu chưa xử lý xong, thì không được nhận khách. Luật này dùng nhãn tháng trước vì lúc gợi ý chưa có nhãn tháng này.
+- UrbanEV không có phiếu kiểm tra. Khi chạy lại lịch sử, trạm từng bị gắn cờ mà tháng sau hết dấu hiệu thì được xét thêm trụ lại. Khi vận hành thật, phiếu còn mở sẽ giữ trạm ở trạng thái tạm hoãn.
+- Không có dự báo mà trạm đang kín thì dùng cách đơn giản (R1). Cột `no_forecast` đếm riêng các lượt này.
+- Mức 60% chọn trên tháng 11/2022 theo mục tiêu giữ 90% lời khuyên phù hợp, xem `ket_qua/chon_nguong.csv`. 90% là lựa chọn quản trị, 60% không phải mức tối ưu theo chi phí. Kết quả tháng 12 đến tháng 2 là đánh giá hồi cứu, nhóm đã xem các tháng này trong lúc phát triển.

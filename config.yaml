@@ -14,9 +14,11 @@ receiver_cap: 0.75      # trạm nhận không quá 75% sau khi nhận
 radius_km: 2.0
 radius_grid: [0.3, 0.5, 1.0, 2.0]   # bảng khả năng thay thế, phải có radius_km
 travel_min: 30          # khách đến sau 30 phút, cũng là thời hạn của suất đề xuất
-p_advise: 0.60          # từ mức này mới khuyên đổi trạm
+p_advise: 0.60          # từ mức này mới khuyên đổi trạm. Phải bằng mức chọn được từ tháng chọn ngưỡng, run_all.py tự kiểm
+advise_grid: [0.5, 0.6, 0.7, 0.8]   # các mức được thử
 p_warn: 0.50            # từ mức này hiện nguy cơ khi trạm còn chỗ
 keep_goal: 0.90         # mục tiêu quản trị: giữ ít nhất 90% lời khuyên phù hợp
+goal_grid: [0.85, 0.90, 0.95]       # bảng cho quản lý so mức chấp nhận bỏ sót, phải có keep_goal
 max_add_share: 0.50     # mỗi trạm thêm tối đa 50% số trụ, làm tròn xuống
 k_default: 10           # số trụ dùng cho bảng ổn định và bảng hành động
 k_grid: [5, 10, 15, 20] # các mức K tính sẵn cho trang 3, phải có k_default

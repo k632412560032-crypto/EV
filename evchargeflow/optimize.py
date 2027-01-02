@@ -2,12 +2,10 @@
 import numpy as np
 from scipy.optimize import milp, LinearConstraint, Bounds
 from scipy.sparse import lil_matrix
-
-def over(load, cap, high=.8): return float(np.nansum(np.clip(load - high * cap, 0, None)))
-def cap_add(c, cfg): return int(np.floor(c * cfg['max_add_share'] + 1e-9))
+from .common import over, cap_add
 
 def allocate(H, cap, K, cfg):
-    """H: {trạm: tải theo giờ}. Thêm từng trụ vào nơi giảm được nhiều nhất. Lợi ích giảm dần nên cách này cho kết quả tối ưu. Không ích gì thì để thừa trụ."""
+    """H: {trạm: tải theo giờ}. Thêm từng trụ vào nơi giảm được nhiều nhất. Lợi ích giảm dần nên cách này cho kết quả tối ưu. Bằng nhau thì ưu tiên trạm đứng trước trong danh sách, tức là mã nhỏ hơn. Không ích gì thì để thừa trụ."""
     x = dict.fromkeys(H, 0); hb = cfg['high_busy']; gain = lambda i: over(H[i], cap[i] + x[i], hb) - over(H[i], cap[i] + x[i] + 1, hb); G = {i: gain(i) for i in H}
     for _ in range(K):
         c = [i for i in H if x[i] < cap_add(cap[i], cfg)]

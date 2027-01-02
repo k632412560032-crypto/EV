@@ -94,7 +94,7 @@ def test_moi_tram_mot_viec_dai_han_va_du_bon_cau_hoi(t):
     a = t['actions']; assert (a[a.group == 'dai_han'].groupby('station_id').size() == 1).all() and (a[['problem', 'evidence', 'action', 'verify_first']] != '').all().all() and {'tam_hoan', 'bat_thuong'} <= set(a.code[a.station_id == 9003])
 def test_ap_luc_con_lai_hien_truoc_va_sau(t):
     cap = t['stations'].set_index('station_id').capacity; r = actions.remaining(t['shortlist'], t['load_after'], cap, C); a = t['actions']; e = a[a.code.isin(['uu_tien_khao_sat', 'phu_thuoc_kich_ban', 'chua_uu_tien']) & a.station_id.isin(r.index)]
-    L = t['labels_monthly'].set_index('station_id'); assert (r.days == L.busy_days[r.index]).all() and (r.over_min <= r.over + .1).all() and (r.over_min < r.over - .1).any() and len(e) and e.evidence.str.contains('sau điều phối còn').all()
+    L = t['labels_monthly']; L = L[L.month == M].set_index('station_id'); assert (r.days == L.busy_days[r.index]).all() and (r.over_min <= r.over + .1).all() and (r.over_min < r.over - .1).any() and len(e) and e.evidence.str.contains('sau điều phối còn').all()
 
 def test_du_lieu_mau_dat(t): [check(n, x) for n, x in t.items()]; assert check_links(t) == []
 def test_mau_du_tinh_huong(t):
@@ -108,3 +108,47 @@ def test_mau_du_tinh_huong(t):
 def test_bat_duoc_loi_cheo(t, name, edit, msg): assert any(msg in e for e in check_links(t | {name: edit(t[name])}))
 def test_thieu_cot_bao_ro(t):
     with pytest.raises(ValueError, match="thiếu cột \\['km'\\]"): check('neighbors', t['neighbors'].drop(columns='km'))
+
+# ---- bản chốt 02/01/2027 (TC-26 trở đi)
+def quiet(d, **k): e = SimpleNamespace(**vars(d)); e.busy = d.busy.copy(); [setattr(e, a, v) for a, v in k.items()]; return e
+def test_thieu_du_lieu_A_hoac_B_thi_khong_chuyen(d):
+    """Mất dữ liệu ở A hoặc B trong lúc khách đang chiếm trụ: tổng tải từng mốc vẫn giữ nguyên."""
+    for miss in (0, 1, 3, 4):
+        e = quiet(d); e.busy[W.start + 1000:W.start + 6000:7, miss] = np.nan; b = e.busy[W]; V, s = simulate(e, M, [0, 1, 6], 'R1', .5, 4, C)
+        assert s['moved'] > 0 and np.allclose(np.nansum(V, 1), np.nansum(b, 1)) and np.array_equal(np.isnan(V), np.isnan(b)) and np.nanmin(V) >= 0
+def test_tram_con_nghi_van_khong_nhan_khach(d):
+    base = {m: diagnose.label_month(d, m, C) for m in data.MONTHS}; k = d.pos[9004]; can = lambda LAB, m: k in data.near(diagnose.block(quiet(d), LAB), m)[0][0]
+    def lab(label, ver): x = {m: T.copy() for m, T in base.items()}; x[tao_mau.PREV].loc[k, ['label', 'verified']] = label, ver; return x
+    assert can(base, M) and not can(lab('can_kiem_tra', 'chua_xac_minh'), M) and not can(lab('binh_thuong', 'co_loi'), M) and not can(lab('theo_doi', 'chua_ro'), M)
+    assert can(lab('can_kiem_tra', 'binh_thuong'), M) and can(lab('can_kiem_tra', 'da_sua'), M)
+    assert can(lab('can_kiem_tra', 'chua_xac_minh'), tao_mau.PREV)                                # nhãn chỉ có tác dụng từ tháng sau
+    e = diagnose.block(quiet(d), lab('can_kiem_tra', 'chua_xac_minh')); log = tb.suggestions(e, slice(W.start, W.start + 2000), [0, 1], {0: np.ones(N), 1: np.ones(N)}, C); assert 9004 not in set(log.receiver_id.dropna())
+def test_phieu_mo_giu_qua_cac_thang():
+    c = diagnose.carry({'2022-10': {1: 'co_loi', 2: 'chua_ro', 3: 'da_sua', 4: 'binh_thuong'}, '2022-12': {1: 'da_sua'}}, ['2022-09', '2022-10', '2022-11', '2022-12', '2023-01'])
+    assert c['2022-09'] == {} and c['2022-11'] == {1: 'co_loi', 2: 'chua_ro'} and c['2022-12'] == {1: 'da_sua', 2: 'chua_ro'} and c['2023-01'] == {2: 'chua_ro'}
+def test_phieu_mo_thi_tam_hoan_du_thang_nay_het_dau_hieu(d):
+    for v in ('co_loi', 'chua_ro', 'da_sua'):
+        L = diagnose.label_month(d, M, C, {9001: v}); assert L.label[0] == 'ban_cao_lap_lai' and not diagnose.eligible(L, C)[0]
+        A = actions.alternatives(d, M, range(len(d.ids)), C)[0]; z = pd.DataFrame(columns=['station_id', 'k_total', 'times_selected', 'n_scenarios', 'group']); a = actions.build_actions(L, A, z, pd.DataFrame(columns=['method', 'k_total', 'station_id', 'x_add']), C); a = set(a.code[a.station_id == 9001])
+        assert 'tam_hoan' in a and ('bat_thuong' in a) == (v != 'da_sua')
+def moments(): return pd.DataFrame(dict(a_full=[1] * 10 + [0] * 10, p=[.9] * 6 + [.75] * 3 + [.55] + [.65] * 4 + [.45] * 6, run=[60] * 9 + [5] + [10] * 10, success=np.nan, b_free=np.nan)).assign(a_full=lambda x: x.a_full.astype(bool))
+def test_chon_nguong_theo_muc_tieu():
+    A = moments(); assert ev.pick_threshold(A, C, .9) == .7 and ev.pick_threshold(A, C, .95) == .5 and ev.pick_threshold(A, C, .6) == .8 and ev.pick_minutes(A, .9) == 60 and ev.pick_minutes(A, 1) == 5
+    assert ev.pick_threshold(A.assign(p=.1), C, .9) == 0                                          # không mức nào đạt thì dùng R1
+def test_thieu_du_bao_dung_R1_va_dem_rieng(d):
+    A = moments(); A.loc[:4, 'p'] = np.nan; assert ev.advise(A, .8)[:5].all()
+    P = {i: np.full(N, np.nan) for i in (0, 1)}; a, b = simulate(d, M, [0, 1], 'R2', .3, 4, C, P), simulate(d, M, [0, 1], 'R1', .3, 4, C); assert np.array_equal(a[0], b[0], equal_nan=True) and a[1]['no_forecast'] > 0 == simulate(d, M, [0, 1], 'R2', .3, 4, C, {i: np.ones(N) for i in (0, 1)})[1]['no_forecast']
+def test_danh_gia_khong_tu_chon_moc(d):
+    """Mốc phút của luật kín càng lâu là số đưa vào, không đổi theo kết quả của tháng đánh giá."""
+    A = moments(); assert all(ev.policies_quality(x, C, 15.)[-1]['threshold'] == 15. for x in (A, A.assign(a_full=~A.a_full)))
+    s = (Path(__file__).parents[1] / 'run_all.py').read_text(encoding='utf-8'); s = s[s.index('def prob('):s.index('def getp(')]; assert 'busy_days' not in s and 'LAB[m]' not in s                                 # tập trạm dự báo không dùng nhãn của chính tháng đó
+def test_dung_80_la_ban_cao_nhung_khong_vuot(): r = one(np.full(N, 8.) + np.tile([0., .001], N // 2), .9); assert r.busy_days == 31; assert one(np.tile([7.9, 7.99], N // 2), .9).busy_days == 0; assert over(np.full(24, 8.), 10) == 0
+def test_sau_dieu_phoi_7_ngay_thi_khong_xet(d): L = diagnose.label_month(d, M, C); k = L.station_id == 9001; assert diagnose.eligible(L, C, busy_days=pd.Series(8, L.index))[k].all() and not diagnose.eligible(L, C, busy_days=pd.Series(7, L.index))[k].any()
+def test_vi_du_chia_tru_va_dong_hang():
+    """Ví dụ đặc tả 5.4: mỗi trụ vào nơi giảm nhiều nhất. Bằng nhau thì trạm đứng trước. Không ích gì thì để thừa."""
+    cap = {1: 10, 2: 10, 3: 10}; H = {1: np.full(5, 9.), 2: np.full(5, 9.), 3: np.full(5, 8.)}; x = allocate(H, cap, 1, C); assert x == {1: 1, 2: 0, 3: 0}
+    assert allocate(H, cap, 10, C)[3] == 0 and sum(allocate(H, cap, 10, C).values()) < 10
+def test_dong_y_0_va_K_0(d):
+    L = diagnose.label_month(d, M, C); P = [tao_mau.fake_p(d, m) for m in (M, tao_mau.EVAL)]; r = ev.run_scenarios(d, L, M, tao_mau.EVAL, 'slow', *P, C | dict(accept_rates=[0.]), (0, 2), r1=False)[2]
+    for v in ('cut', 'net'): assert np.allclose(r[f'P1_{v}_pct'], 0) and np.allclose(r[f'P3_{v}_pct'], r[f'P2_{v}_pct'])
+    r = ev.run_scenarios(d, L, M, tao_mau.EVAL, 'slow', *P, C, (0,), r1=False)[2]; assert np.allclose(r.P2_cut_pct, 0) and np.allclose(r.P3_cut_pct, r.P1_cut_pct)

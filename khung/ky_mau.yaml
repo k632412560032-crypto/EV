@@ -1,0 +1,15 @@
+# Chỉ dùng khi chạy thử trên dữ liệu mẫu. Dữ liệu mẫu ngắn hơn dữ liệu thật nên kỳ và số trụ nhỏ hơn. Khi chạy thật, chay.py tự tính kỳ.
+k_default: 2
+k_grid: [1, 2, 3, 4]
+k_curve_max: 6
+ky:
+  nhan: ['2022-11', '2022-12']                                   # M2 gán nhãn các tháng này
+  du_bao: ['2022-12', '2023-01']                                 # M3 dự báo các tháng này, học trên các tháng liền trước có trong mẫu
+  chon_nguong: '2022-11'                                         # M4 chọn ngưỡng (chạy thật cũng là 2022-11)
+  danh_gia: ['2022-12']                                          # M4 đánh giá lời khuyên
+  vong_tru: [['2022-11', '2022-12'], ['2022-12', '2023-01']]     # M5, đường cong số trụ: [tháng lập kế hoạch, tháng đánh giá]
+  vong: [['2022-12', '2023-01']]                                 # M6a, M5, M6b: so P0 đến P3
+  goi_y: ['2022-12-01', '2022-12-04']                            # M4 chỉ xuất suggestions trong 3 ngày này, không gồm ngày cuối
+  nhieu_khach: ['2022-12']
+  ban_kinh: ['2022-11', '2022-12']
+  goi_y_tram: tat_ca                                             # mẫu xuất suggestions cho mọi trạm. Chạy thật chỉ xuất cho trạm được xét ở tháng trước (chay.py tự đặt)

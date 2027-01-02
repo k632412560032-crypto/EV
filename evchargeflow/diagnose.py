@@ -1,6 +1,7 @@
 """M2. Gán một nhãn cho mỗi trạm mỗi tháng (BR-01 đến BR-05) và lập danh sách được xét thêm trụ (BR-11, BR-12)."""
 import numpy as np, pandas as pd
 from .data import month
+from .common import OPEN, read_checks, carry, doubtful
 
 def frozen_hours(busy, cap, high):
     """Chuỗi dài nhất (giờ) mà số trụ bận giữ nguyên một số và từ mức bận cao. Xét trên mốc 5 phút; ô thiếu hoặc mốc lỗi làm ngắt chuỗi."""
@@ -13,7 +14,7 @@ def frozen_hours(busy, cap, high):
 def any_day(x): return x.reshape(-1, 24, x.shape[1]).any(1).sum(0)
 
 def label_month(d, m, cfg, verified=None):
-    """verified: {station_id: 'binh_thuong' | 'da_sua' | 'co_loi' | 'chua_ro'} lấy từ phiếu kiểm tra đã đóng của chính tháng m."""
+    """verified: {station_id: 'binh_thuong' | 'da_sua' | 'co_loi' | 'chua_ro'} lấy từ carry(): phiếu của tháng m và phiếu cũ chưa xử lý xong."""
     s, s5 = month(m), month(m, 1); seen = (~np.isnan(d.busy[:s5.start])).any(0); b, q = d.h_busy[s], d.h_charge[s]; verified = verified or {}
     with np.errstate(invalid='ignore', divide='ignore'):
         hi = b >= cfg['high_busy'] * d.cap - 1e-9; low = hi & (q < cfg['low_charge'] * b); ok = ~np.isnan(b); okq = ok & ~np.isnan(q); n = ok.sum(0)
@@ -39,13 +40,16 @@ def eligible(T, cfg, typ=None, busy_days=None):
     """Trạm được xét thêm trụ. busy_days: số ngày bận cao sau khi xét điều phối của một kịch bản (mặc định: chưa điều phối).
     Trạm đã sửa thì tháng có lỗi không được dùng làm bằng chứng nhu cầu. Trạm được xét lại khi một tháng sau đó không còn bị gắn cờ."""
     bd = T.busy_days if busy_days is None else busy_days
-    clear = (T.label == 'ban_cao_lap_lai') | ((T.label == 'can_kiem_tra') & (T.verified == 'binh_thuong'))
+    clear = ~T.verified.isin(OPEN + ('da_sua',)) & ((T.label == 'ban_cao_lap_lai') | ((T.label == 'can_kiem_tra') & (T.verified == 'binh_thuong')))
     e = clear & (T.type != 'mixed') & (T.capacity >= cfg['min_piles']) & (T.coverage >= cfg['survey_coverage']) & (bd >= cfg['repeat_days'])
     return e & (T.type == typ) if typ else e
 
-def read_checks(path):
-    """Phiếu kiểm tra đã đóng: month, station_id, status. Trả về {tháng: {trạm: kết quả}}."""
-    q = pd.read_csv(path, dtype={'month': str}); return {m: dict(zip(g.station_id.astype(int), g.status)) for m, g in q.groupby('month')}
+def block(d, LAB):
+    """BR-06: trong tháng m, bỏ trạm còn nghi vấn theo nhãn của tháng TRƯỚC khỏi danh sách trạm nhận. Không dùng nhãn của chính tháng m vì lúc gợi ý chưa có."""
+    M = list(LAB); d.near_by_month = {}
+    for l, m in zip(M, M[1:]):
+        bad = np.flatnonzero(doubtful(LAB[l]).values); d.near_by_month[m] = {i: (j[k], q[k]) for i, (j, q) in d.nb.items() for k in [~np.isin(j, bad)]}
+    return d
 
 def funnel(LAB, cfg):
     """Số trạm còn lại sau từng bước lọc, theo tháng (đặc tả mục 2.1)."""
