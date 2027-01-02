@@ -1,0 +1,17 @@
+luong,outcome,ket_qua,muc_bang_chung
+Kiểm tra,"Trạm cần kiểm tra trong 10 trạm sạc chậm bận nhất, từ 9/2022 đến 2/2023","9, 8, 9, 10, 10, 8",Lịch sử
+Forecasting,"Sạc chậm, ngưỡng 60%: giữ lời khuyên phù hợp, tháng 12, 1, 2","95,2% / 91,6% / 98,7%",Lịch sử
+Forecasting,"Sạc chậm, ngưỡng 60%: bớt lời khuyên thừa, tháng 12, 1, 2","39,1% / 40,8% / 16,8%",Lịch sử
+Forecasting,"Sạc nhanh, ngưỡng 60%: giữ lời khuyên phù hợp, tháng 12, 1, 2","35,8% / 82,8% / quá ít lượt",Lịch sử
+Forecasting,"Sạc nhanh, ngưỡng 60%: bớt lời khuyên thừa, tháng 12, 1, 2","96,1% / 100,0% / quá ít lượt",Lịch sử
+Điều phối,"5 khách cùng lúc ở mỗi trạm: đến nơi còn chỗ, gần nhất / không trừ suất / có trừ suất","79,2% / 91,8% / 100,0%",Mô phỏng
+Bổ sung trụ,"Sạc chậm, thêm 10 trụ, trung bình 5 vòng: bận nhất / hay bận nhất / tối ưu","16,5% / 18,7% / 20,9%",Mô phỏng
+Bổ sung trụ,"Sạc chậm, số vòng tối ưu hơn hoặc bằng cách đơn giản tốt nhất",4/5,Mô phỏng
+Kết hợp,"Sạc chậm, tháng 2: chỉ gợi ý / chỉ thêm trụ / cả hai","0,3–1,8% / 20,5% / 20,7–21,2%",Mô phỏng
+Bổ sung trụ,"Sạc nhanh, thêm 10 trụ, trung bình 5 vòng: bận nhất / hay bận nhất / tối ưu","48,3% / 45,6% / 51,8%",Mô phỏng
+Bổ sung trụ,"Sạc nhanh, số vòng tối ưu hơn hoặc bằng cách đơn giản tốt nhất",4/5,Mô phỏng
+Kết hợp,"Sạc nhanh, tháng 2: chỉ gợi ý / chỉ thêm trụ / cả hai","0,0–0,4% / 72,7% / 72,7–72,7%",Mô phỏng
+Sàng lọc,"Sạc chậm, chia tối ưu: số trụ rơi vào trạm bị gắn cờ, không sàng lọc / có sàng lọc","10,0 / 0,0 trên 10",Mô phỏng
+Toàn hệ thống,Khách có chịu đổi trạm không,Chưa có dữ liệu,Chưa kiểm chứng
+Toàn hệ thống,Trạm bị gắn cờ có lỗi thật không,Chưa có dữ liệu,Chưa kiểm chứng
+Toàn hệ thống,"Thêm trụ phục vụ thêm bao nhiêu khách, có lãi không",Chưa có dữ liệu,Chưa kiểm chứng

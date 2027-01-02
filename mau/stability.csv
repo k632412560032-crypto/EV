@@ -1,0 +1,6 @@
+month,station_id,type,times_selected,n_scenarios,group
+2022-12,9001,slow,19,19,uu_tien_khao_sat
+2022-12,9002,slow,0,19,chua_uu_tien
+2022-12,9006,slow,1,19,phu_thuoc_kich_ban
+2022-12,9011,fast,19,19,uu_tien_khao_sat
+2022-12,9013,fast,0,19,chua_uu_tien

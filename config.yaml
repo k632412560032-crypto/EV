@@ -1,0 +1,21 @@
+# Mọi mốc do nhóm chọn, không phải chuẩn ngành. Doanh nghiệp chỉnh ở đây rồi chạy lại.
+min_piles: 5            # chỉ xét trạm từ 5 trụ
+high_busy: 0.80         # giờ bận cao: số trụ bận trung bình từ 80% số trụ
+low_charge: 0.50        # bận mà ít sạc: dưới 50% số trụ bận đang sạc (ước tính)
+almost_none: 0.05       # nhóm con "gần như không sạc": cả tháng dưới 5%
+repeat_days: 8          # lặp lại: từ 8 ngày trong tháng
+frozen_h: 24            # số trụ bận giữ nguyên liên tục từ 24 giờ, khi bận từ 80%
+min_coverage: 0.50      # đủ dữ liệu để gán nhãn
+survey_coverage: 0.90   # đủ dữ liệu để đề xuất khảo sát thêm trụ
+hour_gap: 0.50          # giờ nào trong ngày có dữ liệu dưới 50% số ngày thì coi là thiếu có chu kỳ
+valid_marks: 9          # một giờ cần ít nhất 9 trong 12 mốc 5 phút
+receiver_cap: 0.75      # trạm nhận không quá 75% sau khi nhận
+radius_km: 2.0
+travel_min: 30          # khách đến sau 30 phút, cũng là thời hạn của suất đề xuất
+p_advise: 0.60          # từ mức này mới khuyên đổi trạm
+p_warn: 0.50            # từ mức này hiện nguy cơ khi trạm còn chỗ
+keep_goal: 0.90         # mục tiêu quản trị: giữ ít nhất 90% lời khuyên phù hợp
+max_add_share: 0.50     # mỗi trạm thêm tối đa 50% số trụ, làm tròn xuống
+k_default: 10
+accept_rates: [0.15, 0.30, 0.50]
+stay_h: {slow: [2, 4, 8], fast: [0.5, 1, 2]}

@@ -1,0 +1,13 @@
+month,type,scope,stations,full,available,unknown,unavailable,no_truth,available_pct,unknown_pct
+2022-12,slow,tram_xet_mo_rong,104,8175,7877,0,298,8,96.4,0.0
+2022-12,slow,tram_theo_doi,82,12335,10406,0,1929,17,84.4,0.0
+2022-12,fast,tram_xet_mo_rong,7,1790,363,1381,46,0,20.3,77.2
+2022-12,fast,tram_theo_doi,3,16,0,16,0,0,0.0,100.0
+2023-01,slow,tram_xet_mo_rong,79,6094,6063,28,3,8,99.5,0.5
+2023-01,slow,tram_theo_doi,125,4372,4204,15,153,6,96.2,0.3
+2023-01,fast,tram_xet_mo_rong,6,1118,740,339,39,2,66.2,30.3
+2023-01,fast,tram_theo_doi,2,8,0,8,0,0,0.0,100.0
+2023-02,slow,tram_xet_mo_rong,52,6272,6112,160,0,11,97.4,2.6
+2023-02,slow,tram_theo_doi,79,614,483,131,0,0,78.7,21.3
+2023-02,fast,tram_xet_mo_rong,5,593,5,570,18,0,0.8,96.1
+2023-02,fast,tram_theo_doi,2,116,0,116,0,0,0.0,100.0
