@@ -33,22 +33,22 @@ Cần Python từ 3.12. Dữ liệu UrbanEV không nằm trong repo. `<thư mụ
 
 ## File nào làm gì
 
-| File | Module | Vai phụ trách |
-|---|---|---|
-| `evchargeflow/data.py` | M1 đọc và làm sạch dữ liệu gốc 5 phút | A |
-| `evchargeflow/diagnose.py` | M2 gán nhãn trạm, luật BR-02 | A |
-| `evchargeflow/forecast.py` | M3 dự báo trạm còn kín khi khách đến | B |
-| `evchargeflow/suggest.py` | M4 hàm gợi ý dùng chung và suất đề xuất | B |
-| `evchargeflow/optimize.py` | M5 chia trụ | C |
-| `evchargeflow/actions.py` | Bảng khả năng thay thế theo bán kính (M4), bảng hành động (M5) | B, C |
-| `evchargeflow/simulate.py` | M6 mô phỏng, gọi lại đúng hàm gợi ý của M4 | C (code), D (kịch bản) |
-| `evchargeflow/evaluate.py`, `report.py` | Các phép đánh giá, hình, bảng tổng hợp | D |
-| `tools/kiem_ap_luc.py` | Phân tích độ nhạy của áp lực còn lại theo tỷ lệ khách đồng ý (đặc tả mục 4.4). `tools/phan_tich_phu.py` tự gọi | D |
-| `tools/phan_tich_phu.py` | Có và không có sàng lọc, độ nhạy, cảnh báo khi trạm còn chỗ, kịch bản thuận lợi, so R1 với R2 | Nhóm trưởng |
-| `evchargeflow/contract.py`, `tables.py` | Data contract, kiểm tra chéo | A, mọi người dùng |
-| `evchargeflow/common.py` | Hàm dùng chung: kịch bản, tính giờ, phần vượt 80%, trần thêm trụ, phiếu | Nhóm trưởng |
-| `../khung/` | Bộ khung gửi nhóm: file trống cho từng module, dữ liệu mẫu, lệnh kiểm tra | Nhóm trưởng |
-| `doi_chieu/` | Code đối chiếu viết theo đúng bảng bàn giao của khung | Nhóm trưởng |
+| File | Module |
+|---|---|
+| `evchargeflow/data.py` | M1 đọc và làm sạch dữ liệu gốc 5 phút |
+| `evchargeflow/diagnose.py` | M2 gán nhãn trạm, luật BR-02 |
+| `evchargeflow/forecast.py` | M3 dự báo trạm còn kín khi khách đến |
+| `evchargeflow/suggest.py` | M4 hàm gợi ý dùng chung và suất đề xuất |
+| `evchargeflow/optimize.py` | M5 chia trụ |
+| `evchargeflow/actions.py` | Bảng khả năng thay thế theo bán kính (M4), bảng hành động (M5) |
+| `evchargeflow/simulate.py` | M6 mô phỏng, gọi lại đúng hàm gợi ý của M4 |
+| `evchargeflow/evaluate.py`, `report.py` | Các phép đánh giá, hình, bảng tổng hợp |
+| `tools/kiem_ap_luc.py` | Phân tích độ nhạy của áp lực còn lại theo tỷ lệ khách đồng ý (đặc tả mục 4.4). `tools/phan_tich_phu.py` tự gọi |
+| `tools/phan_tich_phu.py` | Có và không có sàng lọc, độ nhạy, cảnh báo khi trạm còn chỗ, kịch bản thuận lợi, so R1 với R2 |
+| `evchargeflow/contract.py`, `tables.py` | Data contract, kiểm tra chéo |
+| `evchargeflow/common.py` | Hàm dùng chung: kịch bản, tính giờ, phần vượt 80%, trần thêm trụ, phiếu |
+| `../khung/` | Bộ khung gửi nhóm: file trống cho từng module, dữ liệu mẫu, lệnh kiểm tra |
+| `doi_chieu/` | Code đối chiếu viết theo đúng bảng bàn giao của khung |
 
 ## Ba mức bằng chứng
 
